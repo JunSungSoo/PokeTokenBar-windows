@@ -278,6 +278,45 @@ const endpoints = {
   cursor: 'https://api2.cursor.sh/aiserver.v1.DashboardService/GetCurrentPeriodUsage',
 };
 
+function limitStatusError(status: number): LimitsError {
+  if (status === 401 || status === 403) return new LimitsError('oauthExpired', status);
+  if (status === 429) return new LimitsError('rateLimited', status);
+  return new LimitsError('network', status);
+}
+
+async function fetchAntigravityResponse(url: string | URL, options: RequestInit): Promise<Response> {
+  const response = await fetch(url, options);
+  if (!response.ok) await response.body?.cancel().catch(() => undefined);
+  if (response.status === 401 || response.status === 429) throw limitStatusError(response.status);
+  return response;
+}
+
+async function requestAntigravityLimits(options: RequestInit): Promise<unknown> {
+  const quotaEndpoints = [endpoints.antigravity, 'https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary'];
+  let lastError: unknown = new LimitsError('network');
+  let unresolvedForbidden = false;
+  for (const endpoint of quotaEndpoints) {
+    try {
+      let response = await fetchAntigravityResponse(endpoint, options);
+      if (response.status === 403) {
+        const projectUrl = new URL('/v1internal:loadCodeAssist', endpoint);
+        const lookup = await fetchAntigravityResponse(projectUrl, options);
+        if (lookup.status >= 500) throw limitStatusError(lookup.status);
+        const project = lookup.ok ? string(object(await lookup.json())?.cloudaicompanionProject) : undefined;
+        if (project) response = await fetchAntigravityResponse(endpoint, { ...options, body: JSON.stringify({ project }) });
+      }
+      if (response.ok) return await response.json();
+      if (response.status === 403) unresolvedForbidden = true;
+      lastError = limitStatusError(response.status);
+    } catch (error) {
+      if (error instanceof LimitsError && (error.status === 401 || error.status === 429)) throw error;
+      lastError = error;
+      if (options.signal?.aborted) break;
+    }
+  }
+  throw unresolvedForbidden ? limitStatusError(403) : lastError;
+}
+
 async function request(provider: Exclude<LimitedProvider, 'codex'>, claudeRoot?: string): Promise<unknown> {
   const token = await credential(provider, claudeRoot);
   if (!token) return;
@@ -289,14 +328,11 @@ async function request(provider: Exclude<LimitedProvider, 'codex'>, claudeRoot?:
   if (provider === 'antigravity') headers['User-Agent'] = 'antigravity/2.9.1';
   const options = { method: post ? 'POST' : 'GET', body: post ? '{}' : undefined,
     headers, redirect: 'error' as const, signal: AbortSignal.timeout(10000) };
-  let response = await fetch(endpoints[provider], options);
-  if (provider === 'antigravity' && (response.status === 404 || response.status >= 500)) {
-    await response.body?.cancel();
-    response = await fetch('https://cloudcode-pa.googleapis.com/v1internal:retrieveUserQuotaSummary', options);
-  }
+  if (provider === 'antigravity') return requestAntigravityLimits(options);
+  const response = await fetch(endpoints[provider], options);
   if (!response.ok) {
     await response.body?.cancel();
-    throw new LimitsError(response.status===401||response.status===403?'oauthExpired':response.status===429?'rateLimited':'network',response.status);
+    throw limitStatusError(response.status);
   }
   return response.json();
 }

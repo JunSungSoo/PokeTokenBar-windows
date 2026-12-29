@@ -4,8 +4,10 @@ import type { Entry } from './entries.js';
 const rates = new Map<string, [number, number, number, number]>([
   ["claude-opus-5", [5, 25, 6.25, 0.5]],
   ["claude-opus-5-5", [4, 20, 5, 0.2]],
+  ["claude-opus-5-6", [4, 20, 5, 0.2]],
   ["claude-sonnet-5", [2, 10, 2.5, 0.2]],
   ["claude-sonnet-5-5", [2, 10, 2.5, 0.1]],
+  ["claude-sonnet-5-6", [2, 10, 2.5, 0.1]],
   ["claude-opus-4-20250514", [15, 75, 18.75, 1.5]],
   ["claude-sonnet-4-20250514", [3, 15, 3.75, 0.3]],
   ["claude-sonnet-4-5-20250929", [3, 15, 3.75, 0.3]],
@@ -15,6 +17,7 @@ const rates = new Map<string, [number, number, number, number]>([
   ["claude-haiku-4-5-20251001", [1, 5, 1.25, 0.1]],
   ["claude-fable-5", [10, 50, 12.5, 1.0]],
   ["claude-fable-5-1", [10, 50, 12.5, 0.25]],
+  ["claude-fable-5-2", [8, 40, 10, 0.2]],
   ["gpt-6-astra", [10, 50, 12.5, 1]],
   ["gpt-6-sol", [2, 10, 2.5, 0.2]],
   ["gpt-6.1-sol", [2, 10, 2.5, 0.1]],

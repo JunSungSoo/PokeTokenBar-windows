@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { mkdtemp, rm } from 'node:fs/promises';
+import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import test from 'node:test';
@@ -220,6 +220,107 @@ test('quota samples handle multiple buckets, scoped limits, and expired periods'
       const observed = windows.map(({ label, ...window }) => window);
       assert.deepEqual(JSON.parse(JSON.stringify(observed)), expected, provider);
     }
+  }
+});
+
+test('Claude estimates costs for Fable 5.2, Opus 5.6 and Sonnet 5.6 session logs', async t => {
+  const root = await mkdtemp(join(tmpdir(), 'poketokenbar-claude-rates-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const now = new Date(referenceTime);
+  for (const [model, amount] of [
+    ['claude-fable-5-2', 1.46], ['ANTHROPIC/CLAUDE-OPUS-5-6', 0.76], ['claude-sonnet-5-6', 0.38],
+  ]) {
+    await writeLog(root, 'session.jsonl', [{
+      type: 'assistant', timestamp: referenceTime, message: {
+        id: model, model, usage: {
+          input_tokens: 100000, output_tokens: 10000,
+          cache_creation_input_tokens: 20000, cache_read_input_tokens: 300000,
+        },
+      },
+    }], now);
+    const usage = await collectUsage('claude', null, now, [root]);
+    assert.equal(usage.today.total, 430000, model);
+    assert.deepEqual(usage.cost.today, { amount, reported: false, estimated: true, unknown: false }, model);
+  }
+});
+
+test('Antigravity official limits resolve project-scoped requests', async t => {
+  const { fetchLimits } = await import('../dist/main/usage/limits.js');
+  const { limitFixtures } = await import('./provider-fixtures.mjs');
+  const root = await mkdtemp(join(tmpdir(), 'poketokenbar-antigravity-'));
+  const tokenFile = join(root, 'fixture-auth.json');
+  const previousTokenFile = process.env.ANTIGRAVITY_TOKEN_FILE;
+  t.after(async () => {
+    if (previousTokenFile === undefined) delete process.env.ANTIGRAVITY_TOKEN_FILE;
+    else process.env.ANTIGRAVITY_TOKEN_FILE = previousTokenFile;
+    await rm(root, { recursive: true, force: true });
+  });
+  await writeFile(tokenFile, JSON.stringify({ token: { access_token: 'synthetic-fixture' } }));
+  process.env.ANTIGRAVITY_TOKEN_FILE = tokenFile;
+
+  const daily = 'daily-cloudcode-pa.googleapis.com';
+  const primary = 'cloudcode-pa.googleapis.com';
+  const quota = '/v1internal:retrieveUserQuotaSummary';
+  const lookup = '/v1internal:loadCodeAssist';
+  const project = { project: 'project-fixture' };
+  const projectResult = { cloudaicompanionProject: project.project };
+  const quotaResult = limitFixtures.antigravity;
+  const scenarios = [
+    { name: 'an ordinary request returns quota without a project lookup', steps: [[daily, quota, {}, 200, quotaResult]] },
+    { name: 'a 403 retries quota with the project from the same host', steps: [
+      [daily, quota, {}, 403], [daily, lookup, {}, 200, projectResult], [daily, quota, project, 200, quotaResult],
+    ] },
+    { name: 'a missing daily endpoint tries the primary host with its own project lookup', steps: [
+      [daily, quota, {}, 404], [primary, quota, {}, 403], [primary, lookup, {}, 200, projectResult],
+      [primary, quota, project, 200, quotaResult],
+    ] },
+    { name: 'a project lookup outage falls back to the primary host', steps: [
+      [daily, quota, {}, 403], [daily, lookup, {}, 503], [primary, quota, {}, 200, quotaResult],
+    ] },
+    { name: 'an unresolved quota 403 survives an unavailable fallback', error: 'oauthExpired', steps: [
+      [daily, quota, {}, 403], [daily, lookup, {}, 200, {}], [primary, quota, {}, 503],
+    ] },
+    { name: 'a failed project lookup and exhausted fallback report a network error', error: 'network', steps: [
+      [daily, quota, {}, 403], [daily, lookup, {}, 503], [primary, quota, {}, 503],
+    ] },
+    { name: 'a rate-limited project lookup stops retries', error: 'rateLimited', steps: [
+      [daily, quota, {}, 403], [daily, lookup, {}, 429],
+    ] },
+    { name: 'a rate limit stops retries even if response cleanup fails', error: 'rateLimited', cancelFails: true,
+      steps: [[daily, quota, {}, 429]] },
+    { name: 'an unauthorized quota response stops retries', error: 'oauthExpired', steps: [[daily, quota, {}, 401]] },
+  ];
+  for (const { name, error, steps, cancelFails } of scenarios) {
+    await t.test(name, async scenario => {
+      const requests = [];
+      const optionsSeen = [];
+      scenario.mock.method(globalThis, 'fetch', async (input, options) => {
+        const url = new URL(input);
+        const step = steps[requests.length];
+        requests.push([url.hostname, url.pathname, JSON.parse(options.body)]);
+        optionsSeen.push(options);
+        const [, , , status = 500, value] = step ?? [];
+        if (cancelFails && step) {
+          const body = new ReadableStream({ cancel() { throw new Error('fixture response cleanup failed'); } });
+          return new Response(body, { status });
+        }
+        return value === undefined ? new Response(null, { status }) : Response.json(value, { status });
+      });
+      const [result] = await fetchLimits([], [], ['antigravity']);
+      assert.equal(result.status, error ? 'failed' : 'available');
+      assert.equal(result.error, error);
+      assert.deepEqual(result.windows.map(window => window.usedPercent), error ? [] : [25]);
+      assert.deepEqual(requests, steps.map(step => step.slice(0, 3)));
+      for (const options of optionsSeen) {
+        assert.equal(options.method, 'POST');
+        assert.equal(options.redirect, 'error');
+        assert.equal(options.headers.Authorization, 'Bearer synthetic-fixture');
+        assert.equal(options.headers['Content-Type'], 'application/json');
+        assert.equal(options.headers['User-Agent'], 'antigravity/2.9.1');
+        assert.ok(options.signal instanceof AbortSignal);
+        assert.equal(options.signal, optionsSeen[0].signal);
+      }
+    });
   }
 });
 
