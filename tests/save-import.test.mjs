@@ -172,3 +172,40 @@ test('save files are recognised by their format field, not by a user-picked type
   assert.throws(() => detectSaveFormat(encode({ format: 'something-else' })), SaveImportError);
   assert.throws(() => detectSaveFormat(encode('not json')), SaveImportError);
 });
+
+test('champion rewards survive repeated Mac imports, Windows backup and re-export', async context => {
+  const { path, store } = await windowsSave(context);
+  const source = JSON.parse(await readFile(fixture));
+  const prize = { speciesID: 133, isShiny: false };
+  const prizes = [prize, { speciesID: 1, isShiny: true }];
+  source.state.challengeChampionClaims = { first: prize, second: prizes[1] };
+  source.state.pendingChampionPokemon = prizes;
+  source.state.inventory = { shinyMedicine: 6 };
+  const { progress } = decodeMacSave(Buffer.from(JSON.stringify(source)));
+  assert.equal(CompanionStore.previewImport(progress).economy.wallet, 10_911_000_000);
+  await store.replaceImport(progress, now);
+  await store.replaceImport(progress, now + 1000);
+  const restarted = new CompanionStore(path);
+  const recovered = CompanionStore.decodeWindowsBackup({ format: 'poketokenbar.windows.backup', version: 1,
+    files: { 'companion-v1.json': JSON.parse(await readFile(path)) } });
+  const exported = JSON.parse(await restarted.exportMac('1.2.7', 'ko')).state;
+  for (const state of [recovered, exported]) {
+    assert.deepEqual(state.challengeChampionClaims, source.state.challengeChampionClaims);
+    assert.deepEqual(state.pendingChampionPokemon, prizes);
+    assert.equal(state.inventory.shinyMedicine, 6);
+  }
+  assert.equal((await restarted.read()).economy.wallet, 10_911_000_000);
+});
+
+test('champion imports reject invalid receipts and non-base species', async () => {
+  const source = JSON.parse(await readFile(fixture));
+  for (const fields of [
+    { challengeChampionClaims: { '': { speciesID: 1, isShiny: true } } },
+    { challengeChampionClaims: [] },
+    { pendingChampionPokemon: [{ speciesID: 2, isShiny: false }] },
+    { pendingChampionPokemon: [{ speciesID: 1, isShiny: 1 }] }
+  ]) {
+    const state = { ...source.state, ...fields };
+    assert.throws(() => decodeMacSave(Buffer.from(JSON.stringify({ ...source, state }))), SaveImportError);
+  }
+});

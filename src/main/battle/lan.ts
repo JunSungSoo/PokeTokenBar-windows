@@ -6,7 +6,7 @@ import{join}from'node:path';
 import{BattleDiscovery}from'./discovery.js';
 import{BattleTransport,connectionAddress}from'./transport.js';
 import{OwnedBattle,REVISION,type Engine,type Member}from'./engine.js';
-import{eligible}from'./team.js';
+import{eligibleForLan}from'./team.js';
 import{writeSaveAtomically}from'../companion/store.js';
 import type{BattleAction,BattleFrame,BattleIdentity,BattleRosterMember,LanBattleState,BattleRecord}from'../../shared/battle.js';
 import{defaultProfileNickname,playerProfile,profileIcon}from'../../shared/player-profile.js';
@@ -15,7 +15,7 @@ const uuid=()=>randomUUID().toUpperCase();
 function sorted(value:unknown):unknown{return Array.isArray(value)?value.map(sorted):value&&typeof value==='object'?Object.fromEntries(Object.entries(value).filter(([,v])=>v!==undefined).sort(([a],[b])=>a<b?-1:1).map(([key,v])=>[key,sorted(v)])):value;}
 export function battleDigest(decision:Decision,nonce:string,matchID:string){return createHash('sha256').update(matchID+':'+nonce+':').update(JSON.stringify(sorted(decision)).replaceAll('/',String.fromCharCode(92)+'/')).digest('hex');}
 const roster=(team:Member[]):BattleRosterMember[]=>team.map(member=>({id:member.id,speciesID:member.speciesID,level:member.level,shiny:member.shiny,...(member.form?{form:member.form}:{})}));
-function validRoster(value:unknown):value is BattleRosterMember[]{return Array.isArray(value)&&value.length===6&&new Set(value.map(p=>p?.id)).size===6&&new Set(value.map(p=>p?.speciesID)).size===6&&value.every(p=>typeof p.id==='string'&&p.id.length>0&&p.id.length<=128&&eligible(p.speciesID)&&Number.isInteger(p.level)&&p.level>=5&&p.level<=100&&typeof p.shiny==='boolean'&&(p.form==null||typeof p.form==='string'&&p.form.length<=80));}
+function validRoster(value:unknown):value is BattleRosterMember[]{return Array.isArray(value)&&value.length===6&&new Set(value.map(p=>p?.id)).size===6&&new Set(value.map(p=>p?.speciesID)).size===6&&value.every(p=>typeof p.id==='string'&&p.id.length>0&&p.id.length<=128&&eligibleForLan(p.speciesID)&&Number.isInteger(p.level)&&p.level>=5&&p.level<=100&&typeof p.shiny==='boolean'&&(p.form==null||typeof p.form==='string'&&p.form.length<=80));}
 const sameRoster=(a:BattleRosterMember,b:BattleRosterMember)=>a.id===b.id&&a.speciesID===b.speciesID&&a.level===b.level&&a.shiny===b.shiny&&(a.form??null)===(b.form??null);
 const animationManifest=JSON.parse(readFileSync(new URL('../../battle-assets/player/manifest.json',import.meta.url),'utf8'));
 function playbackAllowance(frames:BattleFrame[],previous:BattleFrame|undefined){

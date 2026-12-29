@@ -14,9 +14,10 @@ async function run(){dir=await mkdtemp(join(tmpdir(),'ptb-battle-ui-'));app.setP
  const store=new CompanionStore(join(dir,'companion-v1.json'),()=>false),now=Date.now();
  await store.replaceImport({raised:1000000000,progress:0,active:null,graduated:[...practiceTeam(),{id:'reward-sylveon',speciesID:700,ability:'cutecharm',moves:['moonblast']}].map(m=>({id:m.id,family:-1,stage:0,route:[speciesFor(m.speciesID)],rarity:'common',hatchedAt:now-100000,graduatedAt:now,nature:'성실',shiny:false,repeat:false,level:100,macProfile:{instanceID:m.id,seed:'123456789',ivs:{hp:31,attack:31,defense:31,specialAttack:31,specialDefense:31,speed:31},level:100,growthTokens:100000000,gender:'male',abilitySlot:1,abilityName:m.ability,abilityIsHidden:false,moves:m.moves.map(name=>({name,learnedAtLevel:1}))}}))},now);
  await store.change({kind:'battle-default-item',id:practiceTeam().find(p=>p.speciesID===6).id,item:'mysticwater'});
- await writeFile(join(dir,'battle-presentation-v1.json'),JSON.stringify({music:0,effects:0,enabled:false}));
+ await writeFile(join(dir,'battle-presentation-v1.json'),JSON.stringify({music:0,effects:0,enabled:false,typeHints:false}));
+ const rewardTest = process.argv.includes('--test-battle-rewards');
  let tradeActive=false;
- controller=registerBattleIPC(store,()=>undefined,prefs,w=>{},undefined,{seed:()=>[1,2,3,4],tradeActive:()=>tradeActive});console.log('Opening hidden battle');await controller.windows.open('challenge');console.log('Battle loaded');const w=controller.windows.main;
+ controller=registerBattleIPC(store,()=>undefined,prefs,w=>{},undefined,{seed:()=>[1,2,3,4],tradeActive:()=>tradeActive,rewardTest});console.log('Opening hidden battle');await controller.windows.open('challenge');console.log('Battle loaded');const w=controller.windows.main;
  registerTradeIPC(store,()=>w,()=>{},prefs,{canEnter:()=>!controller.isBusy()});
  w.webContents.on('console-message',details=>{if(details.level==='error')errors.push(details.message);});w.webContents.on('render-process-gone',(_,d)=>errors.push(d.reason));
  const js=code=>w.webContents.executeJavaScript(code);async function until(code){for(let i=0;i<1000;i++){if(await js(code))return;await new Promise(r=>setTimeout(r,40));}throw Error('Timed out: '+code+' / '+await js("document.body.innerText"));}
@@ -24,19 +25,196 @@ async function run(){dir=await mkdtemp(join(tmpdir(),'ptb-battle-ui-'));app.setP
  tradeActive=true;await assert.rejects(()=>js("window.battle.open('challenge')"),/교환/);tradeActive=false;
  await assert.rejects(()=>js("window.trade.host('test')"),/배틀/);
  async function snap(name,target=w){if(!process.env.POKE_UI_SCREENSHOTS)return;await mkdir(process.env.POKE_UI_SCREENSHOTS,{recursive:true});await new Promise(r=>setTimeout(r,200));await writeFile(join(process.env.POKE_UI_SCREENSHOTS,name+'.png'),(await target.webContents.capturePage()).toPNG());}
+ async function checkSwitchMoves(mode) {
+  const frame = (await controller.store.resume(mode, true)).frame;
+  const rows = await js(`[...document.querySelectorAll('.battle-party-sheet:not([hidden]) .battle-party-cell')].map(cell =>
+   [...cell.querySelectorAll('.battle-party-move')].map(move => [move.firstElementChild.textContent, move.lastElementChild.textContent]))`);
+  assert.equal(rows.length, frame.own.length);
+  assert.ok(rows.every(row => row.length === 4), '선택 전부터 교체 후보의 기술이 보인다');
+  const expected = await js(`(async () => {
+   const { frame } = await window.battle.resume('${mode}');
+   return frame.own.map(member => member.moveSlots.map(move =>
+    [window.battleUI.move(move.id).name, 'PP ' + move.pp + '/' + move.maxPP]));
+  })()`);
+  assert.deepEqual(rows, expected);
+  assert.equal(await js(`[...document.querySelectorAll('.battle-party-sheet:not([hidden]) .battle-party-move')].every(move =>
+   move.getClientRects().length && move.scrollWidth <= move.clientWidth + 1)`), true);
+ }
+ async function checkSwitchBorder(selector, left, right) {
+  const { background, colors } = await js(`(() => {
+   const cell = document.querySelector(${JSON.stringify(selector)});
+   const probe = document.createElement('span');
+   cell.append(probe);
+   const colors = ${JSON.stringify([left, right])}.map(kind => {
+    probe.style.color = kind === 'neutral' ? 'var(--panel-line)' : 'var(--matchup-' + kind + ')';
+    return getComputedStyle(probe).color;
+   });
+   probe.remove();
+   return { background: getComputedStyle(cell).backgroundImage, colors };
+  })()`);
+  assert.ok(background.endsWith(`linear-gradient(90deg, ${colors[0]} 50%, ${colors[1]} 50%)`), background);
+ }
+ if (rewardTest) {
+  for (const [mode, total, size] of [['singles', 27, 6], ['doubles', 14, 4]]) {
+   await until("document.querySelectorAll('.battle-candidate').length === 6");
+   if (mode === 'doubles') {
+    await click('#challenge-mode-doubles');
+    await until("document.querySelector('#challenge-mode-doubles')?.disabled && document.querySelectorAll('.battle-candidate').length === 6");
+   }
+   for (let i = 0; i < 6; i++) await js(`document.querySelectorAll('.battle-candidate')[${i}].click()`);
+   await click('#challenge-start');
+   let firstCheckpoint;
+   for (let encounter = 1; encounter <= total; encounter++) {
+    await until("Boolean(document.querySelector('#challenge-begin'))");
+    for (let i = 0; i < size; i++) await js(`document.querySelectorAll('.battle-preparation-grid .battle-team-tile')[${i}].querySelector('button').click()`);
+    await click('#challenge-begin');
+    await until("Boolean(document.querySelector('#battle-move-0-1:not(:disabled)'))");
+    assert.equal(await js("document.querySelector('#battle-test-victory:not(:disabled)')?.textContent"), '승리');
+    if (encounter === 1) {
+     firstCheckpoint = (await controller.store.resume(mode, true)).checkpoint;
+     assert.equal(await js(`(() => {
+      const button = document.querySelector('#battle-test-victory');
+      const bounds = button.getBoundingClientRect();
+      return document.elementFromPoint(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2) === button;
+     })()`), true);
+    }
+    if (encounter === 2) {
+     await assert.rejects(() => js(`window.battle.cpu('test-victory', { checkpoint: ${JSON.stringify(firstCheckpoint)} })`), /테스트 승리/);
+    }
+    await click('#battle-test-victory');
+    if (encounter < total) {
+     await until("Boolean(document.querySelector('#challenge-apply-reward'))");
+     await click('#challenge-reward-points');
+     await click('#challenge-apply-reward');
+     await until("Boolean(document.querySelector('#challenge-next'))");
+     await click('#challenge-next');
+    }
+   }
+   await until("Boolean(document.querySelector('.battle-prelude select'))");
+   const result = await controller.store.resume(mode, true);
+   assert.equal(result.phase, 'cleared');
+   assert.equal(result.progress.victories.length, total);
+   assert.equal((await store.read()).captures.filter(member => member.championAchievedAt).length, 6);
+   await js(`(() => { const prize = document.querySelector('.battle-prelude select'); prize.value='1'; prize.dispatchEvent(new Event('change')); document.querySelector('.battle-prelude button.primary').click(); })()`);
+   await until("document.querySelector('.battle-prelude button.primary')?.textContent === '새 도전'");
+   assert.equal((await controller.store.resume(mode, true)).progress.champion.claimed, true);
+   if (mode === 'singles') await click('.battle-prelude button.primary');
+   console.log('PASS:', mode, total, '승리 및 챔피언 보상 수령');
+  }
+  assert.equal((await store.read()).economy.inventory.shinyMedicine, 6);
+  assert.deepEqual(errors, []);
+  return;
+ }
  await checkHeldItemPicker(w,prefs,[660]);
  assert.equal(await js("(async()=>{const rows=await window.battle.choices(),p=rows.find(p=>p.speciesID===6);if(p.battleDefaultItem!=='mysticwater')return false;localStorage.setItem('battlePokemonHeldItems.v1',JSON.stringify({[p.id]:'charcoal'}));return window.battleUI.assignments([p.id],rows,{})[p.id]==='mysticwater';})()"),true);
- console.log('Checking setup');await until("document.querySelectorAll('.battle-candidate').length===6");assert.equal((await js("window.battle.choices('champion')")).some(p=>p.speciesID===700),true);for(let i=0;i<6;i++)await js(`document.querySelectorAll('.battle-candidate')[${i}].click()`);await click('.battle-team-grid .battle-team-tile button');await until("document.querySelector('[data-item=leftovers]')");await click('[data-item=leftovers]');assert.equal(await js("Boolean(document.querySelector('.battle-item-popup[open]'))"),true);await click('.battle-item-popup .battle-confirm-actions button:last-child');await snap('cpu-team-setup');await click('#challenge-start');await until("document.querySelector('#challenge-begin')");
+ console.log('Checking setup');await until("document.querySelectorAll('.battle-candidate').length===6");
+ const prizes = await js("window.battle.choices('champion')");
+ assert.ok(prizes.some(prize => prize.speciesID === 1));
+ assert.ok(!prizes.some(prize => prize.speciesID === 2 || prize.speciesID === 700));
+ await click('#challenge-mode-doubles');
+ await until("document.querySelector('#challenge-mode-doubles')?.disabled && document.querySelectorAll('.battle-candidate').length===6");
+ await w.reload();
+ await until("document.querySelector('#challenge-mode-doubles')?.disabled && document.querySelectorAll('.battle-candidate').length===6");
+ await js("const search=document.querySelector('.battle-roster-filters input');search.value='#130';search.dispatchEvent(new Event('input'))");
+ assert.equal(await js("document.querySelectorAll('.battle-candidate').length"),1);
+ await js("search.value='';search.dispatchEvent(new Event('input'))");
+ for (let i=0;i<6;i++) await js(`document.querySelectorAll('.battle-candidate')[${i}].click()`);
+ await click('#challenge-start');
+ await until("document.querySelector('#challenge-begin')");
+ for (let i=0;i<4;i++) await js(`document.querySelectorAll('.battle-preparation-grid .battle-team-tile')[${i}].querySelector('button').click()`);
+ await click('#challenge-begin');
+ await until("document.querySelector('#battle-move-0-2') && !document.querySelector('#battle-move-0-2').disabled");
+ assert.deepEqual(await js('window.battle.audio()'), { music: 0, effects: 0, enabled: false });
+ await click('.battle-header-tools button:last-child');
+ assert.deepEqual(await js("[...document.querySelectorAll('.battle-audio-popup input')].map(input => input.type)"), ['range', 'range']);
+ await js("document.querySelector('.battle-audio-popup').hidePopover()");
+ const visibleHints = () => js("[...document.querySelectorAll('.battle-selected-detail .matchup strong')].filter(hint => hint.getClientRects().length && hint.textContent.includes('×')).length");
+ assert.equal(await visibleHints(), 2);
+ assert.equal(await js("document.querySelector('#battle-test-victory')"), null);
+ await assert.rejects(() => js("window.battle.cpu('test-victory', { mode: 'doubles', checkpoint: 'test' })"), /테스트 승리/);
+ await click('#battle-move-0-2');
+ await until("document.querySelectorAll('.battle-targets button').length>=2");
+ assert.equal(await visibleHints(), 2);
+ await click('.battle-targets button:last-child');
+ assert.equal(await js("document.querySelector('.battle-targets button:last-child').getAttribute('aria-pressed')"),'true');
+ await click('.battle-command .battle-choice-tabs:first-child button:nth-child(2)');
+ await click('#battle-move-1-1');
+ await click('#battle-confirm');
+ await until("document.querySelector('.battle-party-sheet:not([hidden]) .battle-party-cell:not(:disabled)')");
+ await checkSwitchMoves('doubles');
+ await click('.battle-party-sheet:not([hidden]) .battle-party-cell:not(:disabled)');
+ assert.equal(await js("document.querySelector('.battle-party-sheet:not([hidden]) .battle-small-note')?.textContent.includes('×')"), true);
+ await click('#battle-confirm');
+ await until("document.querySelector('.battle-turn')?.textContent==='2'");
+ assert.equal((await controller.store.resume('doubles',true)).frame.own.length,4);
+ assert.equal(await controller.store.resume('singles',true),null);
+ const originalResume = controller.store.resume.bind(controller.store);
+ const simultaneous = structuredClone(await originalResume('doubles', true));
+ for (const member of simultaneous.frame.own) {
+  member.fainted = member.active;
+  member.hp = member.active ? 0 : member.maxHP;
+  member.status = member.active ? 'fnt' : '';
+ }
+ simultaneous.frame.slots = [0, 1].map(slot => ({ slot, mustSwitch: true, canPass: false, moves: [] }));
+ const bench = simultaneous.frame.own.filter(member => !member.active);
+ for (const [index, attack] of ['surf', 'thunderbolt'].entries()) {
+  simultaneous.frame.foe[index].visibleTypes = [index === 0 ? 'Fire' : 'Water'];
+  bench[index].moveIDs = [attack, 'protect'];
+  bench[index].moveSlots = bench[index].moveIDs.map(id => ({ id, pp: 5, maxPP: 10 }));
+ }
+ controller.store.resume = async mode => mode === 'doubles' ? simultaneous : originalResume(mode, true);
+ try {
+  await w.reload();
+  await until("document.querySelector('.battle-prelude button')?.textContent==='이어하기'");
+  await click('.battle-prelude button');
+  for (const position of [0,1]) {
+   const selector = '#battle-switch-' + position + ' .battle-party-cell:not(:disabled)';
+   await until('Boolean(document.querySelector(' + JSON.stringify(selector) + '))');
+   if (position === 0) {
+    await checkSwitchBorder(selector, 'advantage', 'disadvantage');
+    await snap('switch-matchups-double');
+   } else {
+    await checkSwitchBorder(selector, 'neutral', 'advantage');
+   }
+   const hit = await js(`(() => {
+    const cell = document.querySelector(${JSON.stringify(selector)});
+    cell.scrollIntoView({block:'nearest'});
+    const bounds = cell.getBoundingClientRect();
+    const target = document.elementFromPoint(bounds.x + bounds.width/2, bounds.y + bounds.height/2);
+    if (!cell.contains(target)) return false;
+    target.click();
+    return true;
+   })()`);
+   assert.equal(hit, true);
+  }
+  assert.equal(await js("document.querySelector('#battle-confirm').disabled"), false);
+  await snap('switch-matchups-selected');
+  await checkSwitchBorder('.battle-party-sheet:not([hidden]) .battle-party-cell[aria-pressed=true]', 'neutral', 'advantage');
+  simultaneous.frame.foe[0].fainted = true;
+  simultaneous.frame.foe[0].hp = 0;
+  await w.reload();
+  await until("document.querySelector('.battle-prelude button')?.textContent==='이어하기'");
+  await click('.battle-prelude button');
+  await until("document.querySelector('#battle-switch-0 .battle-party-cell:enabled')");
+  await checkSwitchBorder('#battle-switch-0 .battle-party-cell:enabled', 'neutral', 'disadvantage');
+ } finally { controller.store.resume = originalResume; }
+ await js("window.battle.surrender('doubles')");
+ await w.reload();
+ await until("document.querySelector('#challenge-mode-doubles')?.disabled");
+ await click('#challenge-mode-singles');
+ await until("document.querySelector('#challenge-mode-singles')?.disabled && document.querySelectorAll('.battle-candidate').length===6");
+ console.log('PASS: double challenge, targeting, independent checkpoints and mode selection.');
+ for(let i=0;i<6;i++)await js(`document.querySelectorAll('.battle-candidate')[${i}].click()`);await click('.battle-team-grid .battle-team-tile button');await until("document.querySelector('[data-item=leftovers]')");await click('[data-item=leftovers]');assert.equal(await js("Boolean(document.querySelector('.battle-item-popup[open]'))"),true);await click('.battle-item-popup .battle-confirm-actions button:last-child');await snap('cpu-team-setup');await click('#challenge-start');await until("document.querySelector('#challenge-begin')");
  const pickOrder=index=>js(`document.querySelectorAll('.battle-preparation-grid > div:first-child .battle-team-tile')[${index}].querySelector('button').click()`);
  const matchups=()=>js("[...document.querySelectorAll('.battle-preparation-grid > div:last-child .battle-team-tile')].map(tile=>tile.dataset.lineupMatchup??null)");
  assert.deepEqual(await matchups(),Array(6).fill(null));
  await pickOrder(0);
- assert.deepEqual(await matchups(),['advantage','advantage','advantage',null,null,'advantage']);
+ assert.deepEqual(await matchups(),Array(6).fill('advantage'));
  await pickOrder(1);
- assert.deepEqual(await matchups(),Array(6).fill('disadvantage'));
+ assert.deepEqual(await matchups(),Array(6).fill(null));
  assert.deepEqual(await js("[...document.querySelectorAll('[data-lineup-order]')].map(tile=>[tile.dataset.lineupOrder,parseFloat(getComputedStyle(tile).outlineWidth)>2])"),[['1',true],['2',true]]);
  await pickOrder(1);
- assert.deepEqual(await matchups(),['advantage','advantage','advantage',null,null,'advantage']);
+ assert.deepEqual(await matchups(),Array(6).fill('advantage'));
  for(let i=1;i<6;i++)await pickOrder(i);
  await until("document.querySelector('.battle-trainer-art canvas')?.width===48");assert.equal(await js("[...document.querySelector('.battle-trainer-art canvas').getContext('2d').getImageData(0,0,48,52).data].some((value,index)=>index%4===3&&value>0)"),true);assert.equal(await js("(()=>{const badges=document.querySelectorAll('.battle-lead-badge');if(badges.length!==1)return false;const badge=badges[0].getBoundingClientRect(),art=badges[0].parentElement.getBoundingClientRect();return badge.left>=art.left&&badge.top>=art.top&&badge.right<=art.right&&badge.bottom<=art.bottom&&Math.abs(badge.left-art.left)<1&&Math.abs(badge.top-art.top)<1;})()"),true);
  await snap('cpu-preparation');
@@ -63,6 +241,30 @@ async function run(){dir=await mkdtemp(join(tmpdir(),'ptb-battle-ui-'));app.setP
   })()`);
  }
  await click('#challenge-begin');await until("document.querySelector('#battle-move-0-1') && !document.querySelector('#battle-move-0-1').disabled");
+ assert.equal(await visibleHints(), 1);
+ await click('#battle-party-open');
+ await checkSwitchMoves('singles');
+ await checkSwitchBorder('.battle-party-sheet:not([hidden]) .battle-party-cell:first-child', 'advantage', 'advantage');
+ await snap('switch-moves');
+ const originalBounds = w.getContentBounds(), originalMinimum = w.getMinimumSize();
+ try {
+  w.setMinimumSize(440, 440);
+  w.setContentSize(480, 520);
+  await until("innerWidth <= 560 && innerHeight <= 540");
+  await checkSwitchMoves('singles');
+  assert.equal(await js(`(() => {
+   const cells = document.querySelectorAll('.battle-party-cell:enabled');
+   cells[0].focus();
+   cells[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
+   return document.activeElement === cells[1];
+  })()`), true, '한 열에서는 다음 교체 후보로 이동한다');
+  await snap('switch-moves-small');
+ } finally {
+  w.setMinimumSize(...originalMinimum);
+  w.setContentSize(originalBounds.width, originalBounds.height);
+ }
+ await until(`innerWidth === ${originalBounds.width} && innerHeight === ${originalBounds.height}`);
+ await click('#battle-party-open');
  if(process.env.POKE_BATTLE_OPENING==='1'){
   assert.equal(await js("Boolean(document.querySelector('.battle-trainer-intro'))"),false);
   const entry=await js('window.foeEntry');
@@ -114,10 +316,17 @@ async function run(){dir=await mkdtemp(join(tmpdir(),'ptb-battle-ui-'));app.setP
   assert.deepEqual(result.errors,[]);assert.equal(result.result.length,2);console.log(JSON.stringify(result.result.map(({done,effectsVolume,layer,tracks,audioState})=>({done,effectsVolume,layer,tracks,audioState}))));assert.ok(result.result.every(r=>r.done&&r.tracks===0));console.log('PASS: original Phaser animation layers prepare, advance, finish and inspect.');
  }
  let v=await controller.store.resume('singles',true),turns=0;while(v.phase==='battling'&&turns++<100){const bench=v.frame.own.flatMap((p,i)=>!p.active&&!p.fainted?[i+1]:[]),actions=v.frame.slots.map(slot=>{if(slot.canPass)return{kind:'pass'};if(slot.mustSwitch)return{kind:'switch',index:bench.shift()};const move=slot.moves.filter(m=>!m.disabled&&m.pp>0).sort((a,b)=>b.power*Math.max(0,...b.matchups.map(t=>t.multiplier??0))-a.power*Math.max(0,...a.matchups.map(t=>t.multiplier??0)))[0];return{kind:'move',index:move.index,target:move.targetRequired?move.targets.find(t=>t.location>0).location:0};});v=await controller.store.choose('singles',v.checkpoint,actions);}assert.equal(v.phase,'reward');
+ const musicFolder = join(dir, 'BattleMusic');
+ await mkdir(musicFolder);
+ for (const file of ['trainer-victory.ogg','wild-battle.ogg']) await writeFile(join(musicFolder,file), 'silent test fixture');
  await js("window.battle.audio({enabled:true,music:0})");
  await w.reload();await until("document.querySelector('.battle-prelude button')?.textContent==='이어하기'");
  await js(`(()=>{
   window.musicAudit={requests:[],starts:0,stops:0};
+  AudioContext.prototype.decodeAudioData=async function(bytes){
+   if (new TextDecoder().decode(bytes)!=='silent test fixture') throw Error('Unexpected music fixture');
+   return this.createBuffer(1,44100,44100);
+  };
   const fetchAsset=window.fetch;
   window.fetch=(url,options)=>{
    if(typeof url==='string'&&url.includes('/music/'))window.musicAudit.requests.push(url.split('/').at(-1));
@@ -168,6 +377,26 @@ async function run(){dir=await mkdtemp(join(tmpdir(),'ptb-battle-ui-'));app.setP
  await until("document.querySelector('#battle-move-0-1') && window.musicAudit.starts===2");
  assert.equal(await js("Boolean(document.querySelector('.battle-trainer-intro,.intro-own-hidden,.intro-foe-hidden,.effect-playing'))"),false);
  assert.deepEqual(await js('window.musicAudit.requests'),['trainer-victory.ogg','wild-battle.ogg']);
+ const soundOnly = await js(`(async () => {
+  const view = await window.battle.resume('singles');
+  const field = document.querySelector('.battlefield');
+  const layers = new window.battleEffects.OriginalLayers(field, await window.battle.assets(), message => { throw Error(message); });
+  const send = layers.both.bind(layers);
+  let inspection, displayed = false;
+  layers.both = async (method, ...args) => {
+   if (method === 'ptbFinish') inspection = (await send('ptbInspect'))[1];
+   displayed ||= field.classList.contains('effect-playing');
+   return send(method, ...args);
+  };
+  try {
+   await layers.play({phase:'move',move:'surf',source:{own:true,slot:0},targets:[{position:{own:false,slot:0},hit:true}]},
+    view.frame, view.frame, 0, undefined, true);
+   return {displayed, speed:inspection.effectsRate, events:inspection.soundEvents.length};
+  } finally { layers.destroy(); }
+ })()`);
+ assert.equal(soundOnly.displayed, false);
+ assert.equal(soundOnly.speed, 1.5);
+ assert.ok(soundOnly.events > 0);
  w.webContents.debugger.detach();
  await prefs.change({animated:false});
  console.log('PASS: battle music begins at battle start; reduced motion leaves both battlers visible without entry effects.');

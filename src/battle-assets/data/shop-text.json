@@ -89,6 +89,18 @@
       "ru": "Восстановить 40% ОЗ"
     }
   },
+  "heal50": {
+    "names": {
+      "ko": "HP 50% 회복",
+      "en": "Restore 50% HP",
+      "ja": "HP50%回復",
+      "es": "Recuperar 50% de PS",
+      "fr": "Rendre 50 % des PV",
+      "pt": "Restaurar 50% dos PS",
+      "de": "50 % KP heilen",
+      "ru": "Восстановить 50% ОЗ"
+    }
+  },
   "statusCure": {
     "names": {
       "ko": "상태이상 회복",

@@ -1,4 +1,4 @@
-import { cp, writeFile, readFile,readdir } from 'node:fs/promises';
+import { cp, writeFile, readFile,readdir, rm } from 'node:fs/promises';
 
 await cp(
   new URL('../src/renderer/', import.meta.url),
@@ -18,7 +18,12 @@ await writeFile(new URL('../dist/renderer/profile-config.js', import.meta.url), 
 await writeFile(new URL('../dist/renderer/locale-data.js', import.meta.url), 'window.localeCatalog = ' + JSON.stringify({ languages, messages:[...messages,...JSON.parse(await readFile(new URL('../src/battle-assets/data/messages.json',import.meta.url),'utf8'))] }) + ';\n');
 
 await cp(new URL('../src/companion-data/', import.meta.url), new URL('../dist/companion-data/', import.meta.url), { recursive: true });
-await cp(new URL('../src/battle-assets/',import.meta.url),new URL('../dist/battle-assets/',import.meta.url),{recursive:true});
+const musicDirectory = new URL('../dist/battle-assets/music/', import.meta.url);
+await rm(musicDirectory, { recursive: true, force: true });
+await cp(new URL('../src/battle-assets/', import.meta.url), new URL('../dist/battle-assets/', import.meta.url), {
+  recursive: true,
+  filter: source => !/[\\/]music[\\/]/.test(source.slice(source.lastIndexOf('battle-assets'))) || source.endsWith('.json'),
+});
 
 const { computedStats,projectDetailView } = await import('../dist/shared/pokemon-details.js');
 await writeFile(new URL('../dist/renderer/pokemon-math.js', import.meta.url), 'window.pokemonMath = {projectDetailView:'+projectDetailView.toString()+', computedStats: ' + computedStats.toString() + ' };\n');

@@ -60,11 +60,10 @@
   window.moveUI.bindTooltip(pick,()=>window.moveText.moveTooltip(text,s=>t(s))+(U.disabledReason(move)?'\n'+U.disabledReason(move):''));
   return pick;
  }
- function detailCard(move,{hints,selected}){
+ function detailCard(move){
   const box=node('div',undefined,'battle-selected-detail');if(!move)return box;const text=moveText(move);
   const head=node('div',undefined,'battle-detail-head');head.append(node('strong',text.name),typeChip(move,text));box.append(head);
-  // Shown only after the player picks the move: effectiveness against each opposing target.
-  if(hints&&selected&&(move.category??text.category)!=='Status'){
+  if((move.category??text.category)!=='Status'){
    if(move.ignoresTypeMatchup)box.append(node('p',t('타입 상성을 무시합니다.'),'matchup-note'));
    else for(const match of move.matchups??[]){if(match.multiplier==null)continue;const [label,level]=matchupLevel(match.multiplier),line=node('div',undefined,'matchup'),id=window.battleCatalog.aliases[U.key(match.name)],name=id?U.localized(window.battleCatalog.species[id],match.name):match.name,result=node('strong',t(label)+' ×'+match.multiplier);result.dataset.level=level;line.append(node('span',name),result);box.append(line);}
   }
@@ -74,7 +73,20 @@
   const description=node('p',text.description,'move-description');description.tabIndex=0;window.moveUI.bindTooltip(description,()=>window.moveText.moveTooltip(text,s=>t(s)));box.append(description);
   return box;
  }
- // The sheet keeps the old picker contract: a `value` property plus a bubbling `change` event.
+ function partyMoves(member) {
+  const list = node('span', undefined, 'battle-party-moves');
+  for (const move of member.moveSlots) {
+   const row = node('span', undefined, 'battle-party-move');
+   row.append(node('span', U.move(move.id).name));
+   if (Number.isInteger(move.pp) && Number.isInteger(move.maxPP)) {
+    const points = node('span', 'PP ' + move.pp + '/' + move.maxPP, 'battle-party-pp');
+    if (move.pp === 0) points.dataset.level = 'empty';
+    row.append(points);
+   }
+   list.append(row);
+  }
+  return list;
+ }
  function partySheet({id,members,isDisabled,selected,message,thumbnail,onChange}){
   const sheet=node('div',undefined,'battle-party-sheet');sheet.id=id;let value=selected??'';
   Object.defineProperty(sheet,'value',{get:()=>value,set:next=>{value=String(next);for(const cell of sheet.querySelectorAll('.battle-party-cell'))cell.setAttribute('aria-pressed',String(cell.dataset.value===value));}});
@@ -83,10 +95,17 @@
   for(const [index,p]of members.entries()){
    const cellValue=String(index+1),cell=button('',()=>{sheet.value=cellValue;sheet.dispatchEvent(new Event('change',{bubbles:true}));},'battle-party-cell'+(p.fainted?' fainted':''));
    cell.dataset.value=cellValue;cell.disabled=isDisabled(p);cell.setAttribute('aria-pressed',String(cellValue===value));
+   cell.dataset.matchupLeft = U.matchupKind(p.multipliers[0]);
+   cell.dataset.matchupRight = U.matchupKind(p.multipliers.at(-1));
+   if (p.hints.length) {
+    cell.title = p.hints.join('\n');
+    cell.setAttribute('aria-description', p.hints.join(' · '));
+   }
    const top=node('span',undefined,'battle-party-top');top.append(node('strong',species(p)));if(p.status)top.append(statusBadge(p.status));top.append(node('span','Lv'+p.level,'battle-level px'));
    const hp=node('span',undefined,'battle-party-hp');hp.append(hpTrack(p),node('span',p.hp+'/'+p.maxHP,'px'));
    const info=node('span',undefined,'battle-party-info');info.append(top,hp);cell.append(thumbnail(p),info);
    if(p.active)cell.append(node('span',t('싸우는 중'),'battle-party-flag active'));else if(p.fainted)cell.append(node('span',t('기절'),'battle-party-flag'));
+   if (p.moveSlots.length) cell.append(partyMoves(p));
    grid.append(cell);
   }
   sheet.append(box,grid);return sheet;

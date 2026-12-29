@@ -1,3 +1,4 @@
+import { validChampionClaims, validChampionQueue } from '../../utils/champion-prizes.js';
 import{validBattleDefaultItem}from'./battle-items.js';
 import { parseMacJSON, readMacProfile } from './mac-profile.js';
 import { createHash } from 'node:crypto';
@@ -157,12 +158,17 @@ export function decodeMacSave(data: Uint8Array): {
   const claims = state.challengeCashClaims == null ? {} : object(state.challengeCashClaims) ?? invalid();
   const challengeCashClaims = Object.fromEntries(Object.entries(claims).map(([key, amount]) =>
     [key, integer(amount, 0, maxTokens)]));
+  const challengeChampionClaims = state.challengeChampionClaims ?? undefined;
+  const pendingChampionPokemon = state.pendingChampionPokemon ?? undefined;
+  if (challengeChampionClaims !== undefined && !validChampionClaims(challengeChampionClaims)) invalid();
+  if (pendingChampionPokemon !== undefined && !validChampionQueue(pendingChampionPokemon)) invalid();
   const tiers = state.candyGrantTier == null ? {} : object(state.candyGrantTier) ?? invalid();
   const epochs = state.candyWindowEpoch == null ? {} : object(state.candyWindowEpoch) ?? invalid();
   const candyGrantTier = Object.fromEntries(Object.entries(tiers).map(([key, tier]) => [key, integer(tier, 0, maxTokens)]));
   const candyWindowEpoch = Object.fromEntries(Object.entries(epochs).map(([key, epoch]) => [key, string(epoch)]));
   return { progress: { raised, progress, active, graduated, spentTokens, inventory, eggTier, pendingHatchID,
     pendingForm: formOf(state.pendingForm), eggPrayers, representativeSpeciesID, representativeForm: formOf(state.representativeForm),
+    challengeChampionClaims, pendingChampionPokemon,
     challengeCashClaims,challengeShinyClaims:object(state.challengeShinyClaims) as Record<string,string>|undefined,collectedFinals:Array.isArray(state.collectedFinals)?state.collectedFinals.map(value=>string(value)):undefined, candyFeatureSeeded: optionalBoolean(state.candyFeatureSeeded), candyGrantTier, candyWindowEpoch }, appVersion, sourceDevice, exportedAt };
 }
 

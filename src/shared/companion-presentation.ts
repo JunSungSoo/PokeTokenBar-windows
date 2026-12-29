@@ -1,6 +1,6 @@
 import type { Product, BagItem } from './companion.js';
 /** Reference: ItemKind.allCases and CompanionStore.shopEntries, Mac deaf07e. */
-export const itemOrder: BagItem[] = ['rareCandy', 'mint', 'redMaple', 'shinyCharm'];
+export const itemOrder: BagItem[] = ['rareCandy', 'mint', 'redMaple', 'shinyCharm', 'shinyMedicine'];
 export const productOrder: Product[] = [...itemOrder, 'egg', 'eggUncommon', 'eggRare'];
 export function candyPreview(progress:number,stages:readonly {threshold:number;species:unknown|null}[],quantity:number){
  let xp=progress+quantity*100000000,evolves=false,graduates=false;

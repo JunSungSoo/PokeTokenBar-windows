@@ -110,7 +110,10 @@ try {
   ipcMain.handle('pet:activate', () => { controller.dismiss(); return 1; });
   ipcMain.handle('trade:state', () => ({ phase: 'idle', codes: [], message: '' }));
   ipcMain.handle('trade:choices', () => []);
-  ipcMain.handle('battle:choices', () => []);
+  ipcMain.handle('battle:choices', () => [
+    { id: 'own9', speciesID: 9, level: 100, moves: ['surf'] },
+    { id: 'own6', speciesID: 6, level: 100, moves: ['flamethrower'] },
+  ]);
   ipcMain.handle('battle:lan',()=>({phase:'idle',codes:[],registered:[],opponentRoster:[],localReady:false,remoteReady:false}));
   const supportActions=[];ipcMain.handle('windows:support',(_event,action)=>{supportActions.push(action);});
   ipcMain.handle('battle:resume', () => null);
@@ -482,8 +485,10 @@ try {
   main.setContentSize(490,665);
   await check("document.querySelector('#tab-home').click()");await snap('home');
   await check("document.querySelector('#tab-shop').click()");
-  await until("document.querySelectorAll('[data-product]').length === 7");
-  assert.deepEqual(await check("[...document.querySelectorAll('[data-product]')].map(node=>node.dataset.product)"),['mint','redMaple','rareCandy','egg','eggUncommon','shinyCharm','eggRare']);
+  await until("document.querySelectorAll('[data-product]').length === 8");
+  assert.deepEqual(await check("[...document.querySelectorAll('[data-product]')].map(node=>node.dataset.product)"),['mint','redMaple','rareCandy','egg','eggUncommon','shinyCharm','eggRare','shinyMedicine']);
+  assert.equal(await check("document.querySelector('[data-product=shinyMedicine] .item-actions button').disabled"), true);
+  assert.match(await check("document.querySelector('[data-product=shinyMedicine] .item-hint').textContent"), /150/);
   await until("document.querySelector('[data-product=rareCandy] .item-icon img').complete");
   assert.equal(await check("document.querySelector('[data-product=rareCandy] .item-icon img').src.endsWith('/assets/items/rare-candy.png')"),true);
   assert.equal(await check("document.querySelector('[data-product=eggUncommon] .rarity-badge').textContent"),'고급');

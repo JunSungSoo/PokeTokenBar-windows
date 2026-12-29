@@ -24,10 +24,12 @@ function inspectedMove(battle, pokemon, move) {
     current.basePower *= 2;
   }
   const ability = pokemon.getAbility();
-  if (['normalize', 'pixilate', 'aerilate', 'refrigerate', 'dragonize'].includes(ability.id) && pokemon.hasAbility(ability.id)) {
+  if (move.id !== 'struggle' && ['normalize', 'pixilate', 'aerilate', 'refrigerate', 'dragonize'].includes(ability.id) && pokemon.hasAbility(ability.id)) {
+    const typeBeforeAbility = current.type;
     ability.onModifyType?.call(battle, current, pokemon);
     // BW Normalize runs after the move's own type change.
     if (ability.id === 'normalize') ability.onModifyMove?.call(battle, current, pokemon);
+    if (current.type !== typeBeforeAbility) current.typeChangingAbility = ability.id;
   }
   return current;
 }
@@ -44,14 +46,13 @@ function validateTeam(team, count, carried = false, npc = false) {
     if (!mon.id || ids.has(mon.id)) throw Error('Duplicate individual');
     ids.add(mon.id);
     const dex = Dex.mod('gen5');
-    const species = dex.species.get(mon.species);
+    const species = (dex.species.get(mon.species).num === 493 ? battleDex() : dex).species.get(mon.species);
     if(species.isMega)throw Error('Register the base Pokémon, not its Mega form');
     const npcItem=dex.items.get(mon.item||'');
     if(npc&&mon.item&&(!npcItem.exists||npcItem.gen>5)&&!allowedItems.get(Dex.toID(mon.item))?.mega)throw Error('Invalid NPC item');
     const item=npc && !allowedItems.get(Dex.toID(mon.item))?.mega ? (mon.item?npcItem.id:''):heldItem(mon.item,species);
     if(item){if(items.has(item)&&!carried)throw Error('Duplicate held item');items.add(item);}
     if (!species.exists || species.gen > 5 || species.num < 1 || species.num > 649) throw Error('Unsupported species');
-    if (species.num === 493) throw Error('Arceus cannot battle: its type depends on a held item.');
     if (speciesIDs.has(species.num)) throw Error('Duplicate species: only one Pokémon of each species per team.');
     speciesIDs.add(species.num);
     if (!Number.isInteger(mon.level) || mon.level < 5 || mon.level > 100) throw Error('Invalid level');
@@ -255,11 +256,19 @@ class OwnedBattle {
         else this.submitCommand(1,'default');
       }else{
         const {chooseCPU,model}=this.cpuPolicy;
-        const action=chooseCPU(this.battle.dex,frame,model);
+        const action=chooseCPU(this.battle.dex,frame,model,this.cpuContext());
         this.choose(1,frame.decisionID,[action]);
       }
     }
     throw Error('CPU action loop did not settle');
+  }
+  // Own-side facts and the foe's visible volatiles that the CPU frame does not carry.
+  cpuContext() {
+    const active = this.battle.sides[1].active[0], foe = this.battle.sides[0].active[0];
+    if (!active) return {};
+    const visible=['substitute','leechseed','confusion','yawn'];
+    return {lastMove:active.lastMove?.id,wishPending:!!active.side.slotConditions[active.position]?.wish,
+      foeEffects:foe&&!foe.fainted?visible.filter(id=>foe.volatiles[id]):[]};
   }
   surrender(player) {
     if (![0,1].includes(player)) throw Error('Invalid player');
@@ -354,6 +363,7 @@ class OwnedBattle {
             .map(t => ({location:p.getLocOf(t),name:`${t.side===side ? 'Ally' : 'Foe'} ${Math.abs(p.getLocOf(t))} · ${appearance(t).species.name}`})) : [];
           return {index:j+1,name:m.move,apiName:(p.set.ptbMoves || []).find(n=>b.dex.moves.get(n).id===m.id) || move.name.toLowerCase().replace(/ /g,'-'),pp:m.pp ?? 1,maxPP:m.maxpp ?? 1,disabled:!!m.disabled,type,
             power:move.basePower,accuracy:move.accuracy,category:move.category,description:move.desc || move.shortDesc || '',matchups,
+            typeChangingAbility:move.typeChangingAbility,
             targetRequired:selectable && b.gameType==='doubles',targets,targetScope:m.target,ignoresTypeMatchup,disableReason};
         })};
     });
@@ -392,9 +402,17 @@ class OwnedBattle {
         category:move.category,source,targets:targets.length ? targets : [{position:source,hit:true}]}];
     });
     const decisionID = `${b.turn}:${side.requestState}:${side.activeRequest?.rqid || ''}:${b.log.length}`;
+    const scene = this.scene(player);
+    scene.own.forEach((member, index) => {
+      member.moveSlots = side.pokemon[index].moveSlots.map(slot => ({ id: slot.id, pp: slot.pp, maxPP: slot.maxpp }));
+      member.moveIDs = member.moveSlots.map(slot => slot.id);
+    });
+    side.foe.active.filter(Boolean).forEach((target, index) => {
+      scene.foe[index].visibleTypes = visibleTypes(target);
+    });
     return {revision:REVISION,...(this.profile==='challenge'?{resources:resourcesFor(side)}:{}),turn:b.turn,decisionID,preview:!!request.teamPreview,
       waiting:!!request.wait || side.isChoiceDone() || b.ended,
-      ...this.scene(player),slots,
+      ...scene,slots,
       log,logOffset,effects,scenes:this.scenes[player].filter(s=>s.id>=logOffset), ended:b.ended,
       winner:b.ended ? (b.winner==='p1' ? 0 : b.winner==='p2' ? 1 : -1) : null};
   }

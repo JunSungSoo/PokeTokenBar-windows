@@ -546,7 +546,6 @@ export const windowsMessages: readonly (readonly string[])[] = [
   ["돌아가기","Back","戻る","Volver","Retour","Voltar","Zurück","Назад"],
   ["능력치 보기","View stats","能力を見る","Ver estadísticas","Voir les stats","Ver atributos","Werte ansehen","Характеристики"],
   ["싸우는 중","In battle","戦闘中","En combate","Au combat","Em batalha","Im Kampf","В бою"],
-  ["상성 힌트","Type matchup hints","相性ヒント","Pistas de eficacia","Indices d'efficacité","Dicas de efetividade","Effektivitätshinweise","Подсказки эффективности"],
   ["내 팀 {count}마리","My team · {count}","手持ち {count}匹","Mi equipo · {count}","Mon équipe · {count}","Minha equipe · {count}","Mein Team · {count}","Моя команда · {count}"],
   ["챌린지 상대 · {n}번째","Challenger · #{n}","チャレンジ相手 · {n}人目","Rival del desafío · n.º {n}","Adversaire du défi · n° {n}","Oponente do desafio · nº {n}","Herausforderer · Nr. {n}","Соперник испытания · № {n}"],
   ["{count}연전 중 {n}번째","Battle {n} of {count}","{count}連戦中 {n}戦目","Combate {n} de {count}","Combat {n} sur {count}","Batalha {n} de {count}","Kampf {n} von {count}","Бой {n} из {count}"],

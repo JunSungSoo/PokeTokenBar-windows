@@ -22,6 +22,9 @@ export interface Battler {
   shiny?: boolean; form?: string | null; mega?: boolean; item?: string; ability?: string;
   stats?: Record<string,number>; boosts?: Record<string,number>; effectiveSpeed?: number; speedStage?: number;
   effects?: unknown[];
+  moveIDs?: string[];
+  moveSlots?: { id: string; pp: number; maxPP: number }[];
+  visibleTypes?: string[];
 }
 export interface BattleMove {
   index: number;
@@ -63,6 +66,11 @@ export interface BattleVisualEvent {globalField?:boolean;id:number;move:string;m
 export interface BattleChoice {championAchievedAt?:number;battleDefaultItem?:string;
   id: string;
   label: string;
+  baseStats?: Record<string, number>;
+  ivs?: Record<string, number>;
+  graduatedAt?: number;
+  moves?: string[];
+  ability?: string;
   speciesID: number;
   shiny?: boolean; form?: string; level?: number;
 }
@@ -81,20 +89,20 @@ export interface ChallengeView {
   preview?:BattleRosterMember[];
   progress?:ChallengeProgressView;
 }
-export type BattleContext = import('./settings.js').AppSettings & { rewardTest?: boolean };
+export type BattleContext = import('./settings.js').AppSettings & { rewardTest?: boolean; challengeMode?: BattleMode };
 
 export interface BattleAPI {
   open(kind?:'challenge'|'lan'): Promise<void>;
   closeWindow(): Promise<void>;
   auxiliary(kind:'field'|'stats',visible?:boolean): Promise<void>;
   assets(): Promise<string>;
-  audio(patch?: {music?:number;effects?:number;enabled?:boolean;typeHints?:boolean}): Promise<{music:number;effects:number;enabled:boolean;typeHints?:boolean}>;
+  audio(patch?: {music?:number;effects?:number;enabled?:boolean}): Promise<{music:number;effects:number;enabled:boolean}>;
   context(): Promise<BattleContext>;
   onContext(handler:(context:BattleContext)=>void):void;
   onState(handler:(view:ChallengeView)=>void):void;
   lan(command:'state'|'host'|'connect'|'register'|'ready'|'unready'|'choose'|'surrender'|'cancel'|'history',value?:unknown):Promise<LanBattleState>;
   onLan(handler:(state:LanBattleState)=>void):void;
-  choices(purpose?:'champion'): Promise<BattleChoice[]>;
+  choices(purpose?:'champion'|'lan'): Promise<BattleChoice[]>;
   resume(mode: BattleMode): Promise<ChallengeView | null>;
   start(mode: BattleMode, ids: string[] | null,items?:Record<string,string>): Promise<ChallengeView>;
   choose(mode: BattleMode, decisionID: string, actions: BattleAction[]): Promise<ChallengeView>;
@@ -106,7 +114,9 @@ export interface ChallengeProgressView{
   points:number;resources:{id:string;hp:number;status:string;item:string;moves:{id:string;pp:number;maxPP:number}[]}[];
   team:{id:string;speciesID:number;level:number;shiny:boolean;form?:string;stats:Record<string,number>;moves:string[];item?:string;ability:string;displayName:string}[];
   shop:{id:string;price:number}[];buffs:{id:string;kind:string;remaining:number}[];roll?:string;retired:string[];
-  cash:number;champion?:{recipientID?:string;claimed:boolean};
+  teamRecovery: boolean;
+  enhancedPP: boolean;
+  cash:number;champion?:{recipientID?:string;prize?:{ speciesID:number; isShiny:boolean };claimed:boolean};
 }
 export interface BattleRosterMember {id:string;speciesID:number;level:number;shiny:boolean;form?:string|null}
 export interface LanBattleState {

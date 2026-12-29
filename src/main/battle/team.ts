@@ -4,6 +4,7 @@ import {createRequire} from 'node:module';
 import { natureKey, speciesFor } from '../companion/catalog.js';
 import type { OfferedItem } from '../trade/item.js';
 import { object } from '../usage/jsonl.js';
+import { battleStats } from '../../utils/battle-stats.js';
 import { allowedFairyMoves, battleDex, dex, type Member, type Stats } from './engine.js';
 
 const baseSpecies = new Map(dex.species.all()
@@ -21,32 +22,44 @@ export function withItems(team:Member[],input:unknown):Member[]{
   const used=selected.map(p=>p.item).filter(Boolean);if(new Set(used).size!==used.length)throw new Error('같은 도구를 중복으로 사용할 수 없습니다.');return selected;
 }
 export function eligible(number: number): boolean {
-  return number !== 493 && baseSpecies.has(number) && finalSpecies.has(number);
+  return baseSpecies.has(number) && finalSpecies.has(number);
+}
+
+export function eligibleForLan(number: number): boolean {
+  return number !== 493 && eligible(number);
+}
+
+function rosterSpecies(number: number, form?: string) {
+  const original = baseSpecies.get(number);
+  if (!original || !eligible(number)) throw new Error('이 포켓몬은 챌린지에 등록할 수 없습니다.');
+  const speciesDex = number === 493 ? battleDex().species : dex.species;
+  const base = speciesDex.get(original.name);
+  const aliases: Record<string, string> = { exclamation: '!', question: '?' };
+  const candidate = form && speciesDex.get(base.name + '-' + (aliases[form] ?? form));
+  return candidate && candidate.exists && candidate.num === number && candidate.gen <= 5 && !candidate.isMega
+    ? candidate : base;
+}
+
+export function rosterBaseStats(number: number, form?: string): Stats {
+  return { ...rosterSpecies(number, form).baseStats };
+}
+
+export function rosterIVs(id: string, stored?: Record<string, unknown>): Stats {
+  const hash = createHash('sha256').update(id).digest();
+  return types(Object.fromEntries(statIDs.map((key, index) => {
+    const value = stored?.[stats[key]];
+    return [key, typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 31
+      ? value : 20 + hash[index] % 12];
+  })));
 }
 
 function loadout(item: OfferedItem | undefined, number: number, id: string, level: number, preset?: string[]): Member {
-  const base = baseSpecies.get(number);
-  if (!base || !eligible(number)) throw new Error('이 포켓몬은 챌린지에 등록할 수 없습니다.');
   const form = item?.item.form;
-  const aliases: Record<string, string> = { exclamation: '!', question: '?' };
-  const candidate = form && dex.species.get(base.name + '-' + (aliases[form] ?? form));
-  const species = candidate && candidate.exists && candidate.num === number && candidate.gen <= 5 && !candidate.isMega
-    ? candidate : base;
+  const species = rosterSpecies(number, form);
   const profile = item?.item.macProfile;
-  const stored = object(profile?.ivs);
-  const hash = createHash('sha256').update(id).digest();
-  const ivs = types(Object.fromEntries(statIDs.map((key, index) =>
-    {
-      const value = stored?.[stats[key]];
-      return [key, typeof value === 'number' && Number.isInteger(value) && value >= 0 && value <= 31
-        ? value : item ? 20 + hash[index] % 12 : 31];
-    })));
+  const ivs = item ? rosterIVs(id, object(profile?.ivs)) : types(Object.fromEntries(statIDs.map(key => [key, 31])));
   const nature = dex.natures.get(item ? natureKey(item.item.nature) ?? 'hardy' : 'hardy');
-  const calculated = types(Object.fromEntries(statIDs.map(key => {
-    const scaled = Math.floor((2 * species.baseStats[key] + ivs[key]) * level / 100);
-    return [key, key === 'hp' ? number === 292 ? 1 : scaled + level + 10
-      : Math.floor((scaled + 5) * (nature.plus === key ? 1.1 : nature.minus === key ? 0.9 : 1))];
-  })));
+  const calculated = battleStats(species, ivs, level, nature);
   const requestedAbility = typeof profile?.abilityName === 'string' ? dex.abilities.get(profile.abilityName).name : '';
   const slot = profile?.abilitySlot === 3 ? 'H' : profile?.abilitySlot === 2 ? '1' : '0';
   const ability = Object.values(species.abilities).includes(requestedAbility) ? requestedAbility

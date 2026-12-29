@@ -2,9 +2,10 @@ import { createRequire } from 'node:module';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import type { BattleAction, BattleFrame, BattleMode } from '../../shared/battle.js';
+import { battleStats, type Stats } from '../../utils/battle-stats.js';
+export type { Stats } from '../../utils/battle-stats.js';
 
-type Stat = 'hp' | 'atk' | 'def' | 'spa' | 'spd' | 'spe';
-export type Stats = Record<Stat, number>;
+type Stat = keyof Stats;
 export interface Member {
   id: string;
   speciesID: number;
@@ -87,16 +88,34 @@ export const encounters: Record<BattleMode, Encounter[]> = {
   }),
 };
 
+const singlesPolicy = readFileSync(new URL('challenge-policy.json', engineDir), 'utf8');
 export const policyRevision: Record<BattleMode, string> = {
-  singles: createHash('sha256').update(readFileSync(new URL('challenge-policy.json', engineDir))).digest('hex'),
+  singles: createHash('sha256').update(singlesPolicy).digest('hex'),
   doubles: require('../../battle-engine/challenge-doubles-lineup.cjs').REVISION,
 };
 
+// 엔진은 원본 바이트로 AI를 선택하고 저장 호환성 비교에만 줄바꿈을 통일한다.
 export const engineIdentity = createHash('sha256')
   .update(REVISION).update(JSON.stringify(encounters))
-  .update(JSON.stringify(policyRevision))
-  .update(readFileSync(new URL('challenge-doubles-lineup-model.json', engineDir)))
+  .update(singlesPolicy.replaceAll('\r\n', '\n')).update(policyRevision.doubles)
+  .update(readFileSync(new URL('challenge-doubles-lineup-model.json', engineDir), 'utf8').replaceAll('\r\n', '\n'))
   .digest('hex');
+
+// Windows 1.2.7은 LF와 CRLF 빌드가 서로 다른 ID를 저장했다.
+export const previousEngineIdentities: ReadonlySet<string> = new Set([
+  '608e567b0dfb5d8e6f3361ba3b6f3b9d50c298c3f92be7d82c8438a10285a652',
+  '86d03394cfd948931191ea3982c83ca7cbd74d680b82cf8d362e0ea4fef456fd',
+]);
+export const previousSinglesPolicy = createHash('sha256')
+  .update(readFileSync(new URL('challenge-policy-v2.json', engineDir))).digest('hex');
+
+export function opponentTeam(run: { mode: BattleMode; encounter: number; identity: string }): Member[] {
+  const { team } = encounters[run.mode][run.encounter];
+  if (!previousEngineIdentities.has(run.identity) || team[0].level !== 90) return team;
+  return team.map(member => ({
+    ...member, level: 95, stats: battleStats(dex.species.get(member.species), member.ivs, 95, dex.natures.get(member.nature)),
+  }));
+}
 
 export function freshResources(team: Member[]): Resource[] {
   const rules = battleDex();

@@ -15,6 +15,11 @@ test('LAN uses public six-member previews, first-three singles, committed action
  assert.equal('moves' in a.state().opponentRoster[0],false);assert.equal('stats' in a.state().opponentRoster[0],false);assert.equal('ability' in a.state().opponentRoster[0],false);
  a.ready(practiceTeam().map(p=>p.id));b.ready(practiceTeam().map(p=>p.id));await until(()=>a.state().frame&&b.state().frame);
  assert.equal(a.state().frame.own.length,3);assert.equal(a.state().frame.foe.length,1);assert.equal(a.state().frame.foe[0].maxHP,100);assert.equal(a.state().frame.foe[0].stats,undefined);
+ for (const peer of [a, b]) {
+  const { own, foe } = peer.state().frame;
+  assert.ok(own.every(member => member.moveSlots?.length === 4));
+  assert.ok(foe.every(member => !member.moveSlots && !member.moveIDs));
+ }
  const old=a.state().frame.decisionID,guestOld=b.state().frame.decisionID,oldHP=a.state().frame.own[0].hp;
  a.choose(old,action(a.state()));await new Promise(resolve=>setTimeout(resolve,40));assert.equal(a.state().submitted,true);assert.equal(a.state().frame.own[0].hp,oldHP);
  b.choose(guestOld,action(b.state()));await until(()=>a.state().frame.decisionID!==old&&b.state().frame.decisionID!==guestOld);
@@ -41,4 +46,13 @@ test('commitment hashes match the original Swift BattleAction, BattleDecision an
 
 for(const macHost of [false,true])test('the original Mac BattleCoordinator completes a committed singles turn as '+(macHost?'host':'guest')+' over manual TCP', {skip:!process.env.POKE_MAC_BATTLE_PEER&&'Requires macOS-built PokeTokenBar module and POKE_MAC_BATTLE_PEER'},async t=>{
  const dir=await mkdtemp(join(tmpdir(),'ptb-original-battle-'));const a=new LanBattle(dir,()=>{});t.after(async()=>{a.shutdown(false);await a.finishWrites();await rm(dir,{recursive:true,force:true});});await writeFile(join(dir,'battle-identity-v1.json'),JSON.stringify({version:1,code:macHost?'ZZZZZZZZ':'AAAAAAAA'}));await a.host('Windows Fixture');const port=a.state().codes[0].split(':')[1],team=join(dir,'mac-team.json');await writeFile(team,JSON.stringify(practiceTeam()));const child=promisify(execFile)(process.env.POKE_MAC_BATTLE_PEER,['127.0.0.1:'+port,team,join(dir,'mac-history.json'),macHost?'host':'guest'],{timeout:20000,env:{...process.env,LLVM_PROFILE_FILE:join(dir,'mac.profraw')}});void child.catch(()=>{});await until(()=>a.state().opponent&&a.state().opponentRoster.length===6);assert.equal(a.state().host,!macHost);a.register(practiceTeam());await until(()=>a.state().remoteReady);a.ready(practiceTeam().map(m=>m.id));await until(()=>a.state().frame);a.choose(a.state().frame.decisionID,action(a.state()));await until(()=>a.state().phase==='ended');assert.equal(a.state().outcome,'win');const output=JSON.parse((await child).stdout);assert.equal(output.played,true);assert.equal(output.result,'loss');assert.equal(output.turn,2);assert.equal(output.teamCount,3);assert.equal(output.historyCount,1);await a.finishWrites();assert.equal((await a.history()).history.length,1);
+});
+
+test('LAN은 기존 버전과 같은 출전 제한을 유지한다', async context => {
+ const { a: host } = await peers(context);
+ const { REVISION } = await import('../dist/main/battle/engine.js');
+ assert.ok(REVISION.endsWith('/challenge-rewards-v3'));
+ const team = practiceTeam();
+ team[0].speciesID = 493;
+ assert.throws(() => host.register(team), /최종 진화/);
 });

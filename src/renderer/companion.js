@@ -261,7 +261,7 @@
     try {
       const updated = await window.usage.changeCompanion(action);
       window.renderCompanionTabs(updated);
-      const toHome = action.kind === 'use' && action.item !== 'redMaple' || action.kind === 'buy' && action.product.startsWith('egg');
+      const toHome = action.kind === 'use' && !['redMaple', 'shinyMedicine'].includes(action.item) || action.kind === 'buy' && action.product.startsWith('egg');
       if (toHome) openTab('home', true);
       renderSelected();
       if (action.kind === 'use' && action.item === 'rareCandy') { const used = (before.economy.inventory.rareCandy ?? 0) - (updated.economy.inventory.rareCandy ?? 0); showHomeEffect('candy', '+' + compactTokens(used * 100000000) + ' XP'); }
@@ -373,7 +373,8 @@
       const egg = key.startsWith('egg');
       const owned = economy.inventory[key] ?? 0;
       const affordable = Math.floor(economy.wallet / item.price);
-      const max = bought(key) || (egg && !active) ? 0 : egg || key === 'shinyCharm' ? Math.min(1, affordable) : affordable;
+      const locked = key === 'shinyMedicine' && state.captures.filter(entry => entry.releasedAt === undefined).length < item.requiredGraduates;
+      const max = locked || bought(key) || (egg && !active) ? 0 : egg || key === 'shinyCharm' ? Math.min(1, affordable) : affordable;
       const article = card(item);
       article.dataset.product = key;
       if (owned && !egg && key !== 'shinyCharm') article.querySelector('.item-title-row h3').after(element('span', window.i18n.t('보유 ×{n}', {n:owned}), 'item-owned'));
@@ -386,7 +387,7 @@
         description.classList.add('item-shortage');
       }
       if (bought(key)) { article.append(element('p','✓ '+window.i18n.t('보유 중'),'passive-owned')); return article; }
-      const hint = egg && !active ? '지금 품고 있는 알이 부화하면 살 수 있어요.' : '';
+      const hint = locked ? '보유한 졸업 포켓몬이 150마리 이상이어야 구매할 수 있습니다.' : egg && !active ? '지금 품고 있는 알이 부화하면 살 수 있어요.' : '';
       const explain = (count, confirming) => {
         const total = compactTokens(count * item.price);
         if (confirming === 'precious') return window.i18n.t(active?.shiny?'⚠️ 이로치 포켓몬이에요! 정말 놓아줄까요?':'⚠️ 전설 포켓몬이에요! 정말 놓아줄까요?');
@@ -428,7 +429,22 @@
         article.append(element('p', '이로치 확률 ↑ · 적용 중','passive-owned'));
         return article;
       }
-      let targets;
+      if (key === 'shinyMedicine') {
+        const available = captures.filter(entry => entry.releasedAt === undefined && !entry.shiny);
+        const targets = element('select');
+        targets.setAttribute('aria-label', '이로치로 바꿀 졸업 포켓몬');
+        targets.style.maxWidth = '100%';
+        targets.append(new Option('졸업 포켓몬 선택', ''));
+        for (const entry of available) {
+          const date = new Date(entry.graduatedAt).toLocaleDateString();
+          targets.append(new Option(speciesName(entry.species.at(-1)) + ' · ' + date + ' · ' + entry.id.slice(-6), entry.id));
+        }
+        if (available.length) article.append(targets);
+        controls(article, '사용', available.length ? 1 : 0, '사용 가능한 졸업 개체가 없습니다.',
+          (quantity, confirming) => confirming ? targets.selectedOptions[0].text + ' → 이로치' : '',
+          quantity => change({ kind: 'use', item: key, quantity, id: targets.value }, item.name + ' 사용 완료'), targets);
+        return article;
+      }
       const max = key === 'rareCandy' ? economy.maxCandy : active ? 1 : 0;
       if (key === 'redMaple') {
         const available = captures.filter(row => row.releasedAt === undefined && row.ivs);
@@ -454,7 +470,7 @@
         return '+' + compactTokens(quantity * 100_000_000) + ' XP' + (result ? ' · ' + result : ' · 성장 진행')+(notes.length?' · '+notes.join(' '):'');
       };
       controls(article, '사용', max, hint, explain, quantity =>
-        change({ kind: 'use', item: key, quantity, id: targets?.value ?? active?.id }, item.name + ' 사용 완료'), targets);
+        change({ kind: 'use', item: key, quantity, id: active?.id }, item.name + ' 사용 완료'));
       return article;
     }));
   }

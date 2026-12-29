@@ -28,7 +28,7 @@ module.exports = {
   },
   executableName: 'PokeTokenBar',
   directories: { output: process.env.POKE_WINDOWS_OUTPUT || 'release' },
-  files: ['dist/**/*', 'package.json'],
+  files: ['dist/**/*', '!dist/battle-assets/music/**/*', 'package.json'],
   protocols: [{ name: 'PokeTokenBar agent activity', schemes: ['poketokenbar'] }],
   asar: true,
   asarUnpack: ['dist/main/power-monitor.ps1','dist/main/instance-bridge.ps1'],

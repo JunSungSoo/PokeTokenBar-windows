@@ -18,17 +18,133 @@
   return data.speciesTypes[pokemon.form?id+':'+pokemon.form:id]??data.speciesTypes[id]??[];
  }
  function arena(roster,id){if(id==='red')return'end';const counts={};for(const pokemon of roster)for(const type of speciesTypes(pokemon))counts[key(type)]=(counts[key(type)]??0)+1;const selected=types.reduce((best,type)=>(counts[type]??0)>(counts[best]??0)?type:best,'normal');return arenas[selected];}
- function markLineupMatchup(tile,selected,opponent){
-  if(!selected)return;
-  const own=speciesTypes(selected),foe=speciesTypes(opponent);
-  if(!own.length||!foe.length)return;
-  // Compare each side's strongest same-type attack, combining both defending types.
-  const strongest=(attack,defense)=>Math.max(...attack.map(type=>
-   defense.reduce((multiplier,target)=>multiplier*data.typeMatchups[type][target],1)));
-  const difference=strongest(own,foe)-strongest(foe,own);
-  if(difference===0)return;
-  tile.dataset.lineupMatchup=difference>0?'advantage':'disadvantage';
-  tile.title=t(difference>0?'상성 유리':'상성 불리');
+ function moveEffectiveness(member, opponent) {
+  const defenses = opponent.visibleTypes?.map(key) ?? speciesTypes(opponent);
+  if (!defenses.length) return;
+  let best;
+  for (const name of member.moves ?? []) {
+   const id = key(name);
+   const hidden = id.startsWith('hiddenpower');
+   const info = data.moves[hidden ? 'hiddenpower' : id];
+   if (!info || !['Physical','Special'].includes(info.category)) continue;
+   let type = key(info.type);
+   if (hidden) {
+    const bits = ['hp','atk','def','spe','spa','spd'].reduce((total, stat, index) =>
+     total + (((member.ivs?.[stat] ?? 31) & 1) << index), 0);
+    const hiddenTypes = ['fighting','flying','poison','ground','rock','bug','ghost','steel',
+     'fire','water','grass','electric','psychic','ice','dragon','dark'];
+    type = hiddenTypes[Math.floor(bits * 15 / 63)];
+   }
+   if (id === 'judgment' && member.speciesID === 493) type = speciesTypes(member)[0];
+   const multiplier = id === 'struggle' ? 1 : defenses.reduce((value, defense) =>
+    value * (data.typeMatchups[type]?.[defense] ?? 1), 1);
+   best = Math.max(best ?? 0, multiplier);
+  }
+  return best;
+ }
+ function matchupKind(multiplier) {
+  if (multiplier > 1) return 'advantage';
+  if (multiplier < 1) return 'disadvantage';
+  return 'neutral';
+ }
+ function markLineupMatchup(tile, selected, opponent) {
+  if (!selected) return;
+  const multiplier = moveEffectiveness(selected, opponent);
+  const kind = matchupKind(multiplier);
+  if (kind === 'neutral') return;
+  tile.dataset.lineupMatchup = kind;
+  tile.title = t(multiplier > 1 ? '상성 유리' : '상성 불리') + ' ×' + multiplier;
+ }
+ function turnActions(slots, choices, megaSlot) {
+  return slots.map(({ slot }) => {
+   const action = choices.get(slot);
+   return slot === megaSlot && action?.kind === 'move' ? { ...action, mega: true } : action;
+  });
+ }
+ function rememberMoves(history, frame, choices) {
+  if (frame.slots.some(slot => slot.mustSwitch)) return;
+  const active = frame.own.filter(member => member.active);
+  for (const slot of frame.slots) {
+   const choice = choices.get(slot.slot), member = active[slot.slot];
+   if (!member || choice?.kind !== 'move') continue;
+   const selected = slot.moves.find(move => move.index === choice.index);
+   if (selected) history.set(member.id, { turn: frame.turn, name: selected.apiName ?? selected.name });
+  }
+ }
+ function defaultMoves(history, frame) {
+  const choices = new Map(), active = frame.own.filter(member => member.active);
+  for (const slot of frame.slots) {
+   if (slot.canPass) { choices.set(slot.slot, { kind: 'pass' }); continue; }
+   const previous = history.get(active[slot.slot]?.id);
+   if (!previous || previous.turn !== frame.turn - 1 || frame.waiting || frame.ended || frame.preview || slot.mustSwitch) continue;
+   const match = slot.moves.find(move => (move.apiName ?? move.name) === previous.name && !move.disabled && move.pp > 0);
+   if (match && (!match.targetRequired || match.targets.length)) choices.set(slot.slot, {
+    kind: 'move', index: match.index, target: match.targetRequired ? match.targets[0].location : 0,
+   });
+  }
+  return choices;
+ }
+ const baseTotal = member => Object.values(member.baseStats ?? {}).reduce((sum, value) => sum + value, 0);
+ function rosterRows(members, query, order, recent) {
+  const terms = query.trim().toLowerCase().split(/\s+/);
+  const result = members.filter(member => {
+   if (!terms[0]) return true;
+   const words = ['#' + member.speciesID, species(member), member.form, member.ability && ability(member.ability),
+    ...speciesTypes(member).map(type => localized(data.types[type], type)), ...(member.moves ?? []).map(name => move(name).name)];
+   const text = words.join(' ').toLowerCase();
+   return terms.every(term => text.includes(term));
+  });
+  if (order === 'base') result.sort((first, second) => baseTotal(second) - baseTotal(first));
+  if (order === 'recent') result.sort((first, second) => (recent[second.id] ?? 0) - (recent[first.id] ?? 0));
+  if (order === 'graduated') result.sort((first, second) => second.graduatedAt - first.graduatedAt);
+  return result;
+ }
+ function recentRoster() {
+  try { return JSON.parse(localStorage.getItem('battleRecentRoster.v1')) ?? {}; } catch { return {}; }
+ }
+ function rememberRoster(ids) {
+  const recent = recentRoster();
+  for (const id of ids) recent[id] = Date.now();
+  try { localStorage.setItem('battleRecentRoster.v1', JSON.stringify(recent)); } catch {}
+ }
+ function rosterList(members, filters, render) {
+  const box = node('div'), controls = node('div', undefined, 'battle-roster-filters');
+  const search = node('input'), sort = node('select'), list = node('div');
+  search.type = 'search';
+  search.placeholder = t('이름 · 번호 · 타입 · 기술');
+  search.setAttribute('aria-label', search.placeholder);
+  search.value = filters.query ?? '';
+  sort.setAttribute('aria-label', t('정렬'));
+  for (const [value, label] of [['default','기본 순서'],['graduated','최근 졸업순'],['base','종족값순'],['recent','최근 사용순']]) {
+   sort.append(new Option(t(label), value));
+  }
+  sort.value = filters.order ?? 'default';
+  function refresh() {
+   filters.query = search.value;
+   filters.order = sort.value;
+   const rows = rosterRows(members, filters.query, filters.order, recentRoster());
+   list.replaceChildren(...rows.map(member => {
+    const choice = render(member);
+    const stats = member.baseStats;
+    if (!stats) return choice;
+    const row = node('div', undefined, 'battle-roster-row'), details = node('details');
+    const summary = node('summary', t('종족값') + ' ' + baseTotal(member));
+    details.append(summary, node('p', statText(stats)), node('p', (member.moves ?? []).map(name => move(name).name).join(' · ')));
+    row.append(choice, details);
+    return row;
+   }));
+   if (!rows.length && members.length) list.append(node('p', t('검색 결과가 없습니다.')));
+  }
+  search.addEventListener('input', refresh);
+  sort.addEventListener('change', refresh);
+  controls.append(search, sort);
+  box.append(controls, list);
+  refresh();
+  return box;
+ }
+ function statText(stats) {
+  const labels = { hp: 'HP', atk: '공격', def: '방어', spa: '특수공격', spd: '특수방어', spe: '스피드' };
+  return Object.entries(labels).map(([stat, label]) => t(label) + ' ' + stats[stat]).join(' · ');
  }
  const trainerKey=id=>id==='ltsurge'?'lt_surge':String(id??'brock').replace(/[12]$/,'');
  const trainerName=(id,fallback)=>localized(data.trainers?.[trainerKey(id)],fallback)+(['koga2','bruno2','lance2'].includes(id)?' ('+t('2세대')+')':'');
@@ -94,6 +210,6 @@
  const trainerImages=new Map();
  function trainerSprite(id,base){const box=node('span',undefined,'battle-trainer-art'),canvas=node('canvas');box.append(canvas);const name=trainerKey(id);let image=trainerImages.get(name);if(!image){image=Promise.all([fetch(base+'trainers/'+name+'.json').then(r=>{if(!r.ok)throw Error();return r.json();}),new Promise((resolve,reject)=>{const image=new Image();image.crossOrigin='anonymous';image.onload=()=>resolve(image);image.onerror=reject;image.src=base+'trainers/'+name+'.png';})]);trainerImages.set(name,image);}void image.then(([atlas,image])=>{const index={clair:8,red:15,lance:8,bugsy:8}[name]??0,r=atlas.textures[0].frames[index].frame;canvas.width=r.w;canvas.height=r.h;canvas.getContext('2d').drawImage(image,r.x,r.y,r.w,r.h,0,0,r.w,r.h);}).catch(()=>{box.textContent='♟';});return box;
  }
- window.battleUI={disabledReason,teamArtwork,markLineupMatchup,points:amount=>t('{amount}포인트',{amount}),assignments,rememberedItems,trainerSprite,presetControls,pickItem,key,t,localized,species,move,moveText,ability,item,node,button,ailments,arena,trainerKey,trainerName,hpBar,updateHPBar,
+ window.battleUI={presentationSpeed:1.5,turnActions,moveEffectiveness,matchupKind,rememberMoves,defaultMoves,rosterRows,rosterList,rememberRoster,statText,disabledReason,teamArtwork,markLineupMatchup,points:amount=>t('{amount}포인트',{amount}),assignments,rememberedItems,trainerSprite,presetControls,pickItem,key,t,localized,species,move,moveText,ability,item,node,button,ailments,arena,trainerKey,trainerName,hpBar,updateHPBar,
   layouts:{singles:{width:660,fieldHeight:351,top:45,rowGap:4,stageWidth:282,activeCount:1,battleSize:3},doubles:{width:680,fieldHeight:299,top:45,rowGap:4,stageWidth:189,activeCount:2,battleSize:4}}};
 })();

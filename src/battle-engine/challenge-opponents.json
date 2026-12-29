@@ -1,5 +1,5 @@
 {
-  "version": "challenge-bw-v8-gym-elite-95",
+  "version": "challenge-bw-v9-gym-90",
   "evPolicy": "zero",
   "encounters": [
     {
@@ -13,7 +13,7 @@
           "speciesID": 74,
           "species": "Geodude",
           "displayName": "Geodude",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Adamant",
           "gender": "",
@@ -28,12 +28,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 210,
-            "atk": 204,
-            "def": 224,
-            "spa": 81,
-            "spd": 91,
-            "spe": 72
+            "hp": 199,
+            "atk": 193,
+            "def": 212,
+            "spa": 77,
+            "spd": 86,
+            "spe": 68
           },
           "moves": [
             "stealthrock",
@@ -61,7 +61,7 @@
           "speciesID": 95,
           "species": "Onix",
           "displayName": "Onix",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Jolly",
           "gender": "",
@@ -76,12 +76,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 200,
-            "atk": 119,
-            "def": 338,
-            "spa": 81,
-            "spd": 119,
-            "spe": 183
+            "hp": 190,
+            "atk": 113,
+            "def": 320,
+            "spa": 77,
+            "spd": 113,
+            "spe": 173
           },
           "moves": [
             "sunnyday",
@@ -109,7 +109,7 @@
           "speciesID": 76,
           "species": "Golem",
           "displayName": "Golem",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Adamant",
           "gender": "",
@@ -124,12 +124,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 267,
-            "def": 281,
-            "spa": 124,
-            "spd": 157,
-            "spe": 119
+            "hp": 271,
+            "atk": 253,
+            "def": 266,
+            "spa": 117,
+            "spd": 149,
+            "spe": 113
           },
           "moves": [
             "stealthrock",
@@ -157,7 +157,7 @@
           "speciesID": 139,
           "species": "Omastar",
           "displayName": "Omastar",
-          "level": 95,
+          "level": 90,
           "ability": "Swift Swim",
           "nature": "Modest",
           "gender": "",
@@ -172,12 +172,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 267,
-            "atk": 132,
-            "def": 271,
-            "spa": 277,
-            "spd": 167,
-            "spe": 138
+            "hp": 253,
+            "atk": 126,
+            "def": 257,
+            "spa": 262,
+            "spd": 158,
+            "spe": 131
           },
           "moves": [
             "surf",
@@ -205,7 +205,7 @@
           "speciesID": 141,
           "species": "Kabutops",
           "displayName": "Kabutops",
-          "level": 95,
+          "level": 90,
           "ability": "Swift Swim",
           "nature": "Jolly",
           "gender": "",
@@ -220,12 +220,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 248,
-            "atk": 252,
-            "def": 233,
-            "spa": 141,
-            "spd": 167,
-            "spe": 204
+            "hp": 235,
+            "atk": 239,
+            "def": 221,
+            "spa": 134,
+            "spd": 158,
+            "spe": 193
           },
           "moves": [
             "swordsdance",
@@ -253,7 +253,7 @@
           "speciesID": 142,
           "species": "Aerodactyl",
           "displayName": "Aerodactyl",
-          "level": 95,
+          "level": 90,
           "ability": "Pressure",
           "nature": "Jolly",
           "gender": "",
@@ -268,12 +268,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 233,
-            "def": 157,
-            "spa": 133,
-            "spd": 176,
-            "spe": 309
+            "hp": 271,
+            "atk": 221,
+            "def": 149,
+            "spa": 126,
+            "spd": 167,
+            "spe": 292
           },
           "moves": [
             "stealthrock",
@@ -309,7 +309,7 @@
           "speciesID": 16,
           "species": "Pidgey",
           "displayName": "Pidgey",
-          "level": 95,
+          "level": 90,
           "ability": "Keen Eye",
           "nature": "Jolly",
           "gender": "",
@@ -324,12 +324,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 210,
-            "atk": 119,
-            "def": 110,
-            "spa": 90,
-            "spd": 100,
-            "spe": 154
+            "hp": 199,
+            "atk": 113,
+            "def": 104,
+            "spa": 85,
+            "spd": 95,
+            "spe": 146
           },
           "moves": [
             "bravebird",
@@ -357,7 +357,7 @@
           "speciesID": 17,
           "species": "Pidgeotto",
           "displayName": "Pidgeotto",
-          "level": 95,
+          "level": 90,
           "ability": "Keen Eye",
           "nature": "Jolly",
           "gender": "",
@@ -372,12 +372,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 254,
-            "atk": 148,
-            "def": 138,
-            "spa": 116,
-            "spd": 129,
-            "spe": 185
+            "hp": 241,
+            "atk": 140,
+            "def": 131,
+            "spa": 109,
+            "spd": 122,
+            "spe": 176
           },
           "moves": [
             "bravebird",
@@ -405,7 +405,7 @@
           "speciesID": 164,
           "species": "Noctowl",
           "displayName": "Noctowl",
-          "level": 95,
+          "level": 90,
           "ability": "Insomnia",
           "nature": "Calm",
           "gender": "",
@@ -420,12 +420,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 324,
-            "atk": 116,
-            "def": 129,
-            "spa": 178,
-            "spd": 237,
-            "spe": 167
+            "hp": 307,
+            "atk": 109,
+            "def": 122,
+            "spa": 169,
+            "spd": 225,
+            "spe": 158
           },
           "moves": [
             "roost",
@@ -453,7 +453,7 @@
           "speciesID": 85,
           "species": "Dodrio",
           "displayName": "Dodrio",
-          "level": 95,
+          "level": 90,
           "ability": "Early Bird",
           "nature": "Jolly",
           "gender": "",
@@ -468,12 +468,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 248,
-            "atk": 243,
-            "def": 167,
-            "spa": 133,
-            "spd": 148,
-            "spe": 246
+            "hp": 235,
+            "atk": 230,
+            "def": 158,
+            "spa": 126,
+            "spd": 140,
+            "spe": 233
           },
           "moves": [
             "bravebird",
@@ -501,7 +501,7 @@
           "speciesID": 169,
           "species": "Crobat",
           "displayName": "Crobat",
-          "level": 95,
+          "level": 90,
           "ability": "Infiltrator",
           "nature": "Jolly",
           "gender": "",
@@ -516,12 +516,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 295,
-            "atk": 205,
-            "def": 186,
-            "spa": 150,
-            "spd": 186,
-            "spe": 309
+            "hp": 280,
+            "atk": 194,
+            "def": 176,
+            "spa": 142,
+            "spd": 176,
+            "spe": 292
           },
           "moves": [
             "bravebird",
@@ -549,7 +549,7 @@
           "speciesID": 227,
           "species": "Skarmory",
           "displayName": "Skarmory",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Impish",
           "gender": "",
@@ -564,12 +564,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 186,
-            "def": 330,
-            "spa": 99,
-            "spd": 167,
-            "spe": 167
+            "hp": 244,
+            "atk": 176,
+            "def": 312,
+            "spa": 93,
+            "spd": 158,
+            "spe": 158
           },
           "moves": [
             "spikes",
@@ -605,7 +605,7 @@
           "speciesID": 120,
           "species": "Staryu",
           "displayName": "Staryu",
-          "level": 95,
+          "level": 90,
           "ability": "Natural Cure",
           "nature": "Timid",
           "gender": "",
@@ -620,12 +620,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 191,
-            "atk": 107,
-            "def": 138,
-            "spa": 167,
-            "spd": 138,
-            "spe": 214
+            "hp": 181,
+            "atk": 101,
+            "def": 131,
+            "spa": 158,
+            "spd": 131,
+            "spe": 203
           },
           "moves": [
             "scald",
@@ -653,7 +653,7 @@
           "speciesID": 121,
           "species": "Starmie",
           "displayName": "Starmie",
-          "level": 95,
+          "level": 90,
           "ability": "Analytic",
           "nature": "Timid",
           "gender": "",
@@ -668,12 +668,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 248,
-            "atk": 158,
-            "def": 195,
-            "spa": 224,
-            "spd": 195,
-            "spe": 277
+            "hp": 235,
+            "atk": 150,
+            "def": 185,
+            "spa": 212,
+            "spd": 185,
+            "spe": 262
           },
           "moves": [
             "rapidspin",
@@ -701,7 +701,7 @@
           "speciesID": 55,
           "species": "Golduck",
           "displayName": "Golduck",
-          "level": 95,
+          "level": 90,
           "ability": "Cloud Nine",
           "nature": "Timid",
           "gender": "",
@@ -716,12 +716,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 171,
-            "def": 182,
-            "spa": 214,
-            "spd": 186,
-            "spe": 214
+            "hp": 271,
+            "atk": 162,
+            "def": 173,
+            "spa": 203,
+            "spd": 176,
+            "spe": 203
           },
           "moves": [
             "substitute",
@@ -749,7 +749,7 @@
           "speciesID": 131,
           "species": "Lapras",
           "displayName": "Lapras",
-          "level": 95,
+          "level": 90,
           "ability": "Hydration",
           "nature": "Modest",
           "gender": "",
@@ -764,12 +764,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 381,
-            "atk": 175,
-            "def": 186,
-            "spa": 214,
-            "spd": 214,
-            "spe": 148
+            "hp": 361,
+            "atk": 166,
+            "def": 176,
+            "spa": 203,
+            "spd": 203,
+            "spe": 140
           },
           "moves": [
             "hydropump",
@@ -797,7 +797,7 @@
           "speciesID": 134,
           "species": "Vaporeon",
           "displayName": "Vaporeon",
-          "level": 95,
+          "level": 90,
           "ability": "Hydration",
           "nature": "Modest",
           "gender": "",
@@ -812,12 +812,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 381,
-            "atk": 141,
-            "def": 148,
-            "spa": 266,
-            "spd": 214,
-            "spe": 157
+            "hp": 361,
+            "atk": 134,
+            "def": 140,
+            "spa": 253,
+            "spd": 203,
+            "spe": 149
           },
           "moves": [
             "hydropump",
@@ -845,7 +845,7 @@
           "speciesID": 195,
           "species": "Quagsire",
           "displayName": "Quagsire",
-          "level": 95,
+          "level": 90,
           "ability": "Unaware",
           "nature": "Relaxed",
           "gender": "",
@@ -860,12 +860,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 314,
-            "atk": 195,
-            "def": 214,
-            "spa": 157,
-            "spd": 157,
-            "spe": 90
+            "hp": 298,
+            "atk": 185,
+            "def": 203,
+            "spa": 149,
+            "spd": 149,
+            "spe": 85
           },
           "moves": [
             "recover",
@@ -901,7 +901,7 @@
           "speciesID": 11,
           "species": "Metapod",
           "displayName": "Metapod",
-          "level": 95,
+          "level": 90,
           "ability": "Shed Skin",
           "nature": "Impish",
           "gender": "",
@@ -916,12 +916,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 229,
-            "atk": 72,
-            "def": 151,
-            "spa": 72,
-            "spd": 81,
-            "spe": 91
+            "hp": 217,
+            "atk": 68,
+            "def": 144,
+            "spa": 69,
+            "spd": 77,
+            "spe": 86
           },
           "moves": [
             "bugbite",
@@ -949,7 +949,7 @@
           "speciesID": 14,
           "species": "Kakuna",
           "displayName": "Kakuna",
-          "level": 95,
+          "level": 90,
           "ability": "Shed Skin",
           "nature": "Impish",
           "gender": "",
@@ -964,12 +964,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 219,
-            "atk": 81,
-            "def": 141,
-            "spa": 72,
-            "spd": 81,
-            "spe": 100
+            "hp": 208,
+            "atk": 77,
+            "def": 134,
+            "spa": 69,
+            "spd": 77,
+            "spe": 95
           },
           "moves": [
             "bugbite",
@@ -997,7 +997,7 @@
           "speciesID": 123,
           "species": "Scyther",
           "displayName": "Scyther",
-          "level": 95,
+          "level": 90,
           "ability": "Technician",
           "nature": "Jolly",
           "gender": "",
@@ -1012,12 +1012,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 267,
-            "atk": 243,
-            "def": 186,
-            "spa": 124,
-            "spd": 186,
-            "spe": 256
+            "hp": 253,
+            "atk": 230,
+            "def": 176,
+            "spa": 117,
+            "spd": 176,
+            "spe": 243
           },
           "moves": [
             "uturn",
@@ -1045,7 +1045,7 @@
           "speciesID": 127,
           "species": "Pinsir",
           "displayName": "Pinsir",
-          "level": 95,
+          "level": 90,
           "ability": "Moxie",
           "nature": "Adamant",
           "gender": "",
@@ -1060,12 +1060,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 298,
-            "def": 224,
-            "spa": 124,
-            "spd": 167,
-            "spe": 195
+            "hp": 244,
+            "atk": 282,
+            "def": 212,
+            "spa": 117,
+            "spd": 158,
+            "spe": 185
           },
           "moves": [
             "xscissor",
@@ -1093,7 +1093,7 @@
           "speciesID": 214,
           "species": "Heracross",
           "displayName": "Heracross",
-          "level": 95,
+          "level": 90,
           "ability": "Guts",
           "nature": "Jolly",
           "gender": "",
@@ -1108,12 +1108,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 271,
-            "def": 176,
-            "spa": 99,
-            "spd": 214,
-            "spe": 214
+            "hp": 271,
+            "atk": 257,
+            "def": 167,
+            "spa": 93,
+            "spd": 203,
+            "spe": 203
           },
           "moves": [
             "swordsdance",
@@ -1141,7 +1141,7 @@
           "speciesID": 212,
           "species": "Scizor",
           "displayName": "Scizor",
-          "level": 95,
+          "level": 90,
           "ability": "Technician",
           "nature": "Jolly",
           "gender": "",
@@ -1156,12 +1156,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 267,
-            "atk": 281,
-            "def": 224,
-            "spa": 124,
-            "spd": 186,
-            "spe": 172
+            "hp": 253,
+            "atk": 266,
+            "def": 212,
+            "spa": 117,
+            "spd": 176,
+            "spe": 163
           },
           "moves": [
             "uturn",
@@ -1197,7 +1197,7 @@
           "speciesID": 100,
           "species": "Voltorb",
           "displayName": "Voltorb",
-          "level": 95,
+          "level": 90,
           "ability": "Static",
           "nature": "Timid",
           "gender": "",
@@ -1212,12 +1212,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 210,
-            "atk": 81,
-            "def": 128,
-            "spa": 138,
-            "spd": 138,
-            "spe": 246
+            "hp": 199,
+            "atk": 77,
+            "def": 122,
+            "spa": 131,
+            "spd": 131,
+            "spe": 233
           },
           "moves": [
             "thunderbolt",
@@ -1245,7 +1245,7 @@
           "speciesID": 25,
           "species": "Pikachu",
           "displayName": "Pikachu",
-          "level": 95,
+          "level": 90,
           "ability": "Lightning Rod",
           "nature": "Timid",
           "gender": "",
@@ -1260,12 +1260,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 200,
-            "atk": 124,
-            "def": 90,
-            "spa": 129,
-            "spd": 110,
-            "spe": 225
+            "hp": 190,
+            "atk": 117,
+            "def": 86,
+            "spa": 122,
+            "spd": 104,
+            "spe": 213
           },
           "moves": [
             "substitute",
@@ -1293,7 +1293,7 @@
           "speciesID": 26,
           "species": "Raichu",
           "displayName": "Raichu",
-          "level": 95,
+          "level": 90,
           "ability": "Lightning Rod",
           "nature": "Timid",
           "gender": "",
@@ -1308,12 +1308,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 248,
-            "atk": 183,
-            "def": 138,
-            "spa": 205,
-            "spd": 186,
-            "spe": 246
+            "hp": 235,
+            "atk": 174,
+            "def": 131,
+            "spa": 194,
+            "spd": 176,
+            "spe": 233
           },
           "moves": [
             "thunderbolt",
@@ -1341,7 +1341,7 @@
           "speciesID": 125,
           "species": "Electabuzz",
           "displayName": "Electabuzz",
-          "level": 95,
+          "level": 90,
           "ability": "Vital Spirit",
           "nature": "Timid",
           "gender": "",
@@ -1356,12 +1356,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 171,
-            "def": 141,
-            "spa": 214,
-            "spd": 195,
-            "spe": 256
+            "hp": 244,
+            "atk": 162,
+            "def": 134,
+            "spa": 203,
+            "spd": 185,
+            "spe": 243
           },
           "moves": [
             "voltswitch",
@@ -1389,7 +1389,7 @@
           "speciesID": 135,
           "species": "Jolteon",
           "displayName": "Jolteon",
-          "level": 95,
+          "level": 90,
           "ability": "Volt Absorb",
           "nature": "Timid",
           "gender": "",
@@ -1404,12 +1404,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 141,
-            "def": 147,
-            "spa": 243,
-            "spd": 214,
-            "spe": 309
+            "hp": 244,
+            "atk": 134,
+            "def": 140,
+            "spa": 230,
+            "spd": 203,
+            "spe": 292
           },
           "moves": [
             "thunderbolt",
@@ -1437,7 +1437,7 @@
           "speciesID": 181,
           "species": "Ampharos",
           "displayName": "Ampharos",
-          "level": 95,
+          "level": 90,
           "ability": "Static",
           "nature": "Modest",
           "gender": "",
@@ -1452,12 +1452,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 158,
-            "def": 176,
-            "spa": 277,
-            "spd": 205,
-            "spe": 138
+            "hp": 289,
+            "atk": 150,
+            "def": 167,
+            "spa": 262,
+            "spd": 194,
+            "spe": 131
           },
           "moves": [
             "thunderbolt",
@@ -1493,7 +1493,7 @@
           "speciesID": 35,
           "species": "Clefairy",
           "displayName": "Clefairy",
-          "level": 95,
+          "level": 90,
           "ability": "Magic Guard",
           "nature": "Bold",
           "gender": "",
@@ -1508,12 +1508,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 267,
-            "atk": 107,
-            "def": 137,
-            "spa": 148,
-            "spd": 157,
-            "spe": 100
+            "hp": 253,
+            "atk": 101,
+            "def": 130,
+            "spa": 140,
+            "spd": 149,
+            "spe": 95
           },
           "moves": [
             "calmmind",
@@ -1541,7 +1541,7 @@
           "speciesID": 241,
           "species": "Miltank",
           "displayName": "Miltank",
-          "level": 95,
+          "level": 90,
           "ability": "Scrappy",
           "nature": "Careful",
           "gender": "",
@@ -1556,12 +1556,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 314,
-            "atk": 186,
-            "def": 233,
-            "spa": 99,
-            "spd": 183,
-            "spe": 224
+            "hp": 298,
+            "atk": 176,
+            "def": 221,
+            "spa": 93,
+            "spd": 173,
+            "spe": 212
           },
           "moves": [
             "curse",
@@ -1589,7 +1589,7 @@
           "speciesID": 36,
           "species": "Clefable",
           "displayName": "Clefable",
-          "level": 95,
+          "level": 90,
           "ability": "Magic Guard",
           "nature": "Calm",
           "gender": "",
@@ -1604,12 +1604,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 314,
-            "atk": 150,
-            "def": 173,
-            "spa": 195,
-            "spd": 225,
-            "spe": 148
+            "hp": 298,
+            "atk": 142,
+            "def": 164,
+            "spa": 185,
+            "spd": 213,
+            "spe": 140
           },
           "moves": [
             "thunderwave",
@@ -1637,7 +1637,7 @@
           "speciesID": 40,
           "species": "Wigglytuff",
           "displayName": "Wigglytuff",
-          "level": 95,
+          "level": 90,
           "ability": "Frisk",
           "nature": "Careful",
           "gender": "",
@@ -1652,12 +1652,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 400,
-            "atk": 167,
-            "def": 119,
-            "spa": 158,
-            "spd": 141,
-            "spe": 119
+            "hp": 379,
+            "atk": 158,
+            "def": 113,
+            "spa": 150,
+            "spd": 134,
+            "spe": 113
           },
           "moves": [
             "stealthrock",
@@ -1685,7 +1685,7 @@
           "speciesID": 115,
           "species": "Kangaskhan",
           "displayName": "Kangaskhan",
-          "level": 95,
+          "level": 90,
           "ability": "Scrappy",
           "nature": "Adamant",
           "gender": "",
@@ -1700,12 +1700,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 333,
-            "atk": 235,
-            "def": 186,
-            "spa": 99,
-            "spd": 186,
-            "spe": 205
+            "hp": 316,
+            "atk": 223,
+            "def": 176,
+            "spa": 93,
+            "spd": 176,
+            "spe": 194
           },
           "moves": [
             "doubleedge",
@@ -1733,7 +1733,7 @@
           "speciesID": 217,
           "species": "Ursaring",
           "displayName": "Ursaring",
-          "level": 95,
+          "level": 90,
           "ability": "Quick Feet",
           "nature": "Jolly",
           "gender": "",
@@ -1748,12 +1748,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 281,
-            "def": 176,
-            "spa": 158,
-            "spd": 176,
-            "spe": 151
+            "hp": 289,
+            "atk": 266,
+            "def": 167,
+            "spa": 150,
+            "spd": 167,
+            "spe": 144
           },
           "moves": [
             "swordsdance",
@@ -1789,7 +1789,7 @@
           "speciesID": 71,
           "species": "Victreebel",
           "displayName": "Victreebel",
-          "level": 95,
+          "level": 90,
           "ability": "Chlorophyll",
           "nature": "Modest",
           "gender": "",
@@ -1804,12 +1804,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 209,
-            "def": 157,
-            "spa": 246,
-            "spd": 148,
-            "spe": 167
+            "hp": 271,
+            "atk": 198,
+            "def": 149,
+            "spa": 233,
+            "spd": 140,
+            "spe": 158
           },
           "moves": [
             "solarbeam",
@@ -1837,7 +1837,7 @@
           "speciesID": 114,
           "species": "Tangela",
           "displayName": "Tangela",
-          "level": 95,
+          "level": 90,
           "ability": "Regenerator",
           "nature": "Bold",
           "gender": "",
@@ -1852,12 +1852,12 @@
             "spe": 30
           },
           "stats": {
-            "hp": 257,
-            "atk": 124,
-            "def": 277,
-            "spa": 224,
-            "spd": 109,
-            "spe": 147
+            "hp": 244,
+            "atk": 117,
+            "def": 262,
+            "spa": 212,
+            "spd": 104,
+            "spe": 140
           },
           "moves": [
             "gigadrain",
@@ -1885,7 +1885,7 @@
           "speciesID": 45,
           "species": "Vileplume",
           "displayName": "Vileplume",
-          "level": 95,
+          "level": 90,
           "ability": "Effect Spore",
           "nature": "Bold",
           "gender": "",
@@ -1900,12 +1900,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 276,
-            "atk": 167,
-            "def": 214,
-            "spa": 224,
-            "spd": 205,
-            "spe": 129
+            "hp": 262,
+            "atk": 158,
+            "def": 203,
+            "spa": 212,
+            "spd": 194,
+            "spe": 122
           },
           "moves": [
             "aromatherapy",
@@ -1933,7 +1933,7 @@
           "speciesID": 103,
           "species": "Exeggutor",
           "displayName": "Exeggutor",
-          "level": 95,
+          "level": 90,
           "ability": "Harvest",
           "nature": "Bold",
           "gender": "",
@@ -1948,12 +1948,12 @@
             "spe": 30
           },
           "stats": {
-            "hp": 314,
-            "atk": 192,
-            "def": 214,
-            "spa": 271,
-            "spd": 157,
-            "spe": 138
+            "hp": 298,
+            "atk": 182,
+            "def": 203,
+            "spa": 257,
+            "spd": 149,
+            "spe": 131
           },
           "moves": [
             "leechseed",
@@ -1981,7 +1981,7 @@
           "speciesID": 182,
           "species": "Bellossom",
           "displayName": "Bellossom",
-          "level": 95,
+          "level": 90,
           "ability": "Chlorophyll",
           "nature": "Modest",
           "gender": "",
@@ -1996,12 +1996,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 276,
-            "atk": 167,
-            "def": 195,
-            "spa": 225,
-            "spd": 224,
-            "spe": 129
+            "hp": 262,
+            "atk": 158,
+            "def": 185,
+            "spa": 213,
+            "spd": 212,
+            "spe": 122
           },
           "moves": [
             "sunnyday",
@@ -2029,7 +2029,7 @@
           "speciesID": 189,
           "species": "Jumpluff",
           "displayName": "Jumpluff",
-          "level": 95,
+          "level": 90,
           "ability": "Chlorophyll",
           "nature": "Jolly",
           "gender": "",
@@ -2044,12 +2044,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 276,
-            "atk": 138,
-            "def": 167,
-            "spa": 124,
-            "spd": 195,
-            "spe": 267
+            "hp": 262,
+            "atk": 131,
+            "def": 158,
+            "spa": 117,
+            "spd": 185,
+            "spe": 253
           },
           "moves": [
             "swordsdance",
@@ -2085,7 +2085,7 @@
           "speciesID": 92,
           "species": "Gastly",
           "displayName": "Gastly",
-          "level": 95,
+          "level": 90,
           "ability": "Levitate",
           "nature": "Hasty",
           "gender": "",
@@ -2100,12 +2100,12 @@
             "spe": 30
           },
           "stats": {
-            "hp": 191,
-            "atk": 100,
-            "def": 81,
-            "spa": 223,
-            "spd": 100,
-            "spe": 203
+            "hp": 181,
+            "atk": 95,
+            "def": 77,
+            "spa": 212,
+            "spd": 95,
+            "spe": 193
           },
           "moves": [
             "shadowball",
@@ -2133,7 +2133,7 @@
           "speciesID": 93,
           "species": "Haunter",
           "displayName": "Haunter",
-          "level": 95,
+          "level": 90,
           "ability": "Levitate",
           "nature": "Timid",
           "gender": "",
@@ -2148,12 +2148,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 219,
-            "atk": 116,
-            "def": 119,
-            "spa": 252,
-            "spd": 138,
-            "spe": 235
+            "hp": 208,
+            "atk": 109,
+            "def": 113,
+            "spa": 239,
+            "spd": 131,
+            "spe": 223
           },
           "moves": [
             "substitute",
@@ -2181,7 +2181,7 @@
           "speciesID": 94,
           "species": "Gengar",
           "displayName": "Gengar",
-          "level": 95,
+          "level": 90,
           "ability": "Levitate",
           "nature": "Timid",
           "gender": "",
@@ -2196,12 +2196,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 248,
-            "atk": 141,
-            "def": 147,
-            "spa": 281,
-            "spd": 176,
-            "spe": 267
+            "hp": 235,
+            "atk": 134,
+            "def": 140,
+            "spa": 266,
+            "spd": 167,
+            "spe": 253
           },
           "moves": [
             "shadowball",
@@ -2229,7 +2229,7 @@
           "speciesID": 200,
           "species": "Misdreavus",
           "displayName": "Misdreavus",
-          "level": 95,
+          "level": 90,
           "ability": "Levitate",
           "nature": "Bold",
           "gender": "",
@@ -2244,12 +2244,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 248,
-            "atk": 133,
-            "def": 162,
-            "spa": 195,
-            "spd": 195,
-            "spe": 195
+            "hp": 235,
+            "atk": 126,
+            "def": 154,
+            "spa": 185,
+            "spd": 185,
+            "spe": 185
           },
           "moves": [
             "willowisp",
@@ -2277,7 +2277,7 @@
           "speciesID": 356,
           "species": "Dusclops",
           "displayName": "Dusclops",
-          "level": 95,
+          "level": 90,
           "ability": "Pressure",
           "nature": "Bold",
           "gender": "",
@@ -2292,12 +2292,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 210,
-            "atk": 150,
-            "def": 309,
-            "spa": 148,
-            "spd": 281,
-            "spe": 81
+            "hp": 199,
+            "atk": 142,
+            "def": 292,
+            "spa": 140,
+            "spd": 266,
+            "spe": 77
           },
           "moves": [
             "curse",
@@ -2325,7 +2325,7 @@
           "speciesID": 609,
           "species": "Chandelure",
           "displayName": "Chandelure",
-          "level": 95,
+          "level": 90,
           "ability": "Flame Body",
           "nature": "Timid",
           "gender": "",
@@ -2340,12 +2340,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 248,
-            "atk": 124,
-            "def": 204,
-            "spa": 309,
-            "spd": 205,
-            "spe": 204
+            "hp": 235,
+            "atk": 117,
+            "def": 194,
+            "spa": 293,
+            "spd": 194,
+            "spe": 193
           },
           "moves": [
             "flamethrower",
@@ -2381,7 +2381,7 @@
           "speciesID": 109,
           "species": "Koffing",
           "displayName": "Koffing",
-          "level": 95,
+          "level": 90,
           "ability": "Levitate",
           "nature": "Bold",
           "gender": "",
@@ -2396,12 +2396,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 210,
-            "atk": 141,
-            "def": 235,
-            "spa": 148,
-            "spd": 119,
-            "spe": 100
+            "hp": 199,
+            "atk": 134,
+            "def": 223,
+            "spa": 140,
+            "spd": 113,
+            "spe": 95
           },
           "moves": [
             "willowisp",
@@ -2429,7 +2429,7 @@
           "speciesID": 89,
           "species": "Muk",
           "displayName": "Muk",
-          "level": 95,
+          "level": 90,
           "ability": "Poison Touch",
           "nature": "Adamant",
           "gender": "",
@@ -2444,12 +2444,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 333,
-            "atk": 256,
-            "def": 176,
-            "spa": 141,
-            "spd": 224,
-            "spe": 129
+            "hp": 316,
+            "atk": 243,
+            "def": 167,
+            "spa": 134,
+            "spd": 212,
+            "spe": 122
           },
           "moves": [
             "poisonjab",
@@ -2477,7 +2477,7 @@
           "speciesID": 110,
           "species": "Weezing",
           "displayName": "Weezing",
-          "level": 95,
+          "level": 90,
           "ability": "Levitate",
           "nature": "Bold",
           "gender": "",
@@ -2492,12 +2492,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 184,
-            "def": 288,
-            "spa": 195,
-            "spd": 167,
-            "spe": 148
+            "hp": 244,
+            "atk": 174,
+            "def": 272,
+            "spa": 185,
+            "spd": 158,
+            "spe": 140
           },
           "moves": [
             "willowisp",
@@ -2525,7 +2525,7 @@
           "speciesID": 169,
           "species": "Crobat",
           "displayName": "Crobat",
-          "level": 95,
+          "level": 90,
           "ability": "Infiltrator",
           "nature": "Jolly",
           "gender": "",
@@ -2540,12 +2540,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 295,
-            "atk": 205,
-            "def": 186,
-            "spa": 150,
-            "spd": 186,
-            "spe": 309
+            "hp": 280,
+            "atk": 194,
+            "def": 176,
+            "spa": 142,
+            "spd": 176,
+            "spe": 292
           },
           "moves": [
             "bravebird",
@@ -2573,7 +2573,7 @@
           "speciesID": 49,
           "species": "Venomoth",
           "displayName": "Venomoth",
-          "level": 95,
+          "level": 90,
           "ability": "Wonder Skin",
           "nature": "Timid",
           "gender": "",
@@ -2588,12 +2588,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 267,
-            "atk": 141,
-            "def": 148,
-            "spa": 205,
-            "spd": 176,
-            "spe": 225
+            "hp": 253,
+            "atk": 134,
+            "def": 140,
+            "spa": 194,
+            "spd": 167,
+            "spe": 213
           },
           "moves": [
             "quiverdance",
@@ -2621,7 +2621,7 @@
           "speciesID": 34,
           "species": "Nidoking",
           "displayName": "Nidoking",
-          "level": 95,
+          "level": 90,
           "ability": "Sheer Force",
           "nature": "Modest",
           "gender": "",
@@ -2636,12 +2636,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 288,
-            "atk": 188,
-            "def": 180,
-            "spa": 214,
-            "spd": 176,
-            "spe": 195
+            "hp": 273,
+            "atk": 178,
+            "def": 171,
+            "spa": 203,
+            "spd": 167,
+            "spe": 185
           },
           "moves": [
             "earthpower",
@@ -2677,7 +2677,7 @@
           "speciesID": 57,
           "species": "Primeape",
           "displayName": "Primeape",
-          "level": 95,
+          "level": 90,
           "ability": "Vital Spirit",
           "nature": "Jolly",
           "gender": "",
@@ -2692,12 +2692,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 233,
-            "def": 148,
-            "spa": 133,
-            "spd": 167,
-            "spe": 235
+            "hp": 244,
+            "atk": 221,
+            "def": 140,
+            "spa": 126,
+            "spd": 158,
+            "spe": 223
           },
           "moves": [
             "closecombat",
@@ -2725,7 +2725,7 @@
           "speciesID": 62,
           "species": "Poliwrath",
           "displayName": "Poliwrath",
-          "level": 95,
+          "level": 90,
           "ability": "Water Absorb",
           "nature": "Relaxed",
           "gender": "",
@@ -2740,12 +2740,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 195,
-            "def": 235,
-            "spa": 167,
-            "spd": 205,
-            "spe": 150
+            "hp": 289,
+            "atk": 185,
+            "def": 223,
+            "spa": 158,
+            "spd": 194,
+            "spe": 142
           },
           "moves": [
             "rest",
@@ -2773,7 +2773,7 @@
           "speciesID": 106,
           "species": "Hitmonlee",
           "displayName": "Hitmonlee",
-          "level": 95,
+          "level": 90,
           "ability": "Unburden",
           "nature": "Adamant",
           "gender": "",
@@ -2788,12 +2788,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 229,
-            "atk": 288,
-            "def": 135,
-            "spa": 90,
-            "spd": 243,
-            "spe": 199
+            "hp": 217,
+            "atk": 272,
+            "def": 128,
+            "spa": 85,
+            "spd": 230,
+            "spe": 189
           },
           "moves": [
             "endure",
@@ -2821,7 +2821,7 @@
           "speciesID": 107,
           "species": "Hitmonchan",
           "displayName": "Hitmonchan",
-          "level": 95,
+          "level": 90,
           "ability": "Iron Fist",
           "nature": "Adamant",
           "gender": "",
@@ -2836,12 +2836,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 229,
-            "atk": 256,
-            "def": 184,
-            "spa": 90,
-            "spd": 243,
-            "spe": 178
+            "hp": 217,
+            "atk": 243,
+            "def": 175,
+            "spa": 85,
+            "spd": 230,
+            "spe": 169
           },
           "moves": [
             "drainpunch",
@@ -2869,7 +2869,7 @@
           "speciesID": 68,
           "species": "Machamp",
           "displayName": "Machamp",
-          "level": 95,
+          "level": 90,
           "ability": "No Guard",
           "nature": "Adamant",
           "gender": "",
@@ -2884,12 +2884,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 309,
-            "def": 186,
-            "spa": 141,
-            "spd": 195,
-            "spe": 138
+            "hp": 289,
+            "atk": 292,
+            "def": 176,
+            "spa": 134,
+            "spd": 185,
+            "spe": 131
           },
           "moves": [
             "bulkup",
@@ -2917,7 +2917,7 @@
           "speciesID": 214,
           "species": "Heracross",
           "displayName": "Heracross",
-          "level": 95,
+          "level": 90,
           "ability": "Moxie",
           "nature": "Jolly",
           "gender": "",
@@ -2932,12 +2932,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 271,
-            "def": 176,
-            "spa": 99,
-            "spd": 214,
-            "spe": 214
+            "hp": 271,
+            "atk": 257,
+            "def": 167,
+            "spa": 93,
+            "spd": 203,
+            "spe": 203
           },
           "moves": [
             "closecombat",
@@ -2973,7 +2973,7 @@
           "speciesID": 64,
           "species": "Kadabra",
           "displayName": "Kadabra",
-          "level": 95,
+          "level": 90,
           "ability": "Magic Guard",
           "nature": "Timid",
           "gender": "",
@@ -2988,12 +2988,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 210,
-            "atk": 90,
-            "def": 91,
-            "spa": 261,
-            "spd": 166,
-            "spe": 256
+            "hp": 199,
+            "atk": 85,
+            "def": 86,
+            "spa": 248,
+            "spd": 158,
+            "spe": 243
           },
           "moves": [
             "psychic",
@@ -3021,7 +3021,7 @@
           "speciesID": 122,
           "species": "Mr. Mime",
           "displayName": "Mr. Mime",
-          "level": 95,
+          "level": 90,
           "ability": "Filter",
           "nature": "Timid",
           "gender": "",
@@ -3036,12 +3036,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 210,
-            "atk": 107,
-            "def": 157,
-            "spa": 224,
-            "spd": 262,
-            "spe": 225
+            "hp": 199,
+            "atk": 101,
+            "def": 149,
+            "spa": 212,
+            "spd": 248,
+            "spe": 213
           },
           "moves": [
             "batonpass",
@@ -3069,7 +3069,7 @@
           "speciesID": 49,
           "species": "Venomoth",
           "displayName": "Venomoth",
-          "level": 95,
+          "level": 90,
           "ability": "Wonder Skin",
           "nature": "Timid",
           "gender": "",
@@ -3084,12 +3084,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 267,
-            "atk": 141,
-            "def": 148,
-            "spa": 205,
-            "spd": 176,
-            "spe": 225
+            "hp": 253,
+            "atk": 134,
+            "def": 140,
+            "spa": 194,
+            "spd": 167,
+            "spe": 213
           },
           "moves": [
             "quiverdance",
@@ -3117,7 +3117,7 @@
           "speciesID": 65,
           "species": "Alakazam",
           "displayName": "Alakazam",
-          "level": 95,
+          "level": 90,
           "ability": "Magic Guard",
           "nature": "Timid",
           "gender": "",
@@ -3132,12 +3132,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 238,
-            "atk": 115,
-            "def": 119,
-            "spa": 290,
-            "spd": 195,
-            "spe": 288
+            "hp": 226,
+            "atk": 109,
+            "def": 113,
+            "spa": 275,
+            "spd": 185,
+            "spe": 272
           },
           "moves": [
             "psychic",
@@ -3165,7 +3165,7 @@
           "speciesID": 97,
           "species": "Hypno",
           "displayName": "Hypno",
-          "level": 95,
+          "level": 90,
           "ability": "Insomnia",
           "nature": "Calm",
           "gender": "",
@@ -3180,12 +3180,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 295,
-            "atk": 155,
-            "def": 167,
-            "spa": 173,
-            "spd": 277,
-            "spe": 161
+            "hp": 280,
+            "atk": 147,
+            "def": 158,
+            "spa": 164,
+            "spd": 262,
+            "spe": 153
           },
           "moves": [
             "wish",
@@ -3213,7 +3213,7 @@
           "speciesID": 196,
           "species": "Espeon",
           "displayName": "Espeon",
-          "level": 95,
+          "level": 90,
           "ability": "Magic Bounce",
           "nature": "Timid",
           "gender": "",
@@ -3228,12 +3228,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 141,
-            "def": 148,
-            "spa": 281,
-            "spd": 214,
-            "spe": 267
+            "hp": 244,
+            "atk": 134,
+            "def": 140,
+            "spa": 266,
+            "spd": 203,
+            "spe": 253
           },
           "moves": [
             "reflect",
@@ -3269,7 +3269,7 @@
           "speciesID": 81,
           "species": "Magnemite",
           "displayName": "Magnemite",
-          "level": 95,
+          "level": 90,
           "ability": "Magnet Pull",
           "nature": "Timid",
           "gender": "",
@@ -3284,12 +3284,12 @@
             "spe": 30
           },
           "stats": {
-            "hp": 181,
-            "atk": 90,
-            "def": 167,
-            "spa": 214,
-            "spd": 138,
-            "spe": 130
+            "hp": 172,
+            "atk": 85,
+            "def": 158,
+            "spa": 203,
+            "spd": 131,
+            "spe": 124
           },
           "moves": [
             "voltswitch",
@@ -3317,7 +3317,7 @@
           "speciesID": 208,
           "species": "Steelix",
           "displayName": "Steelix",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Relaxed",
           "gender": "",
@@ -3332,12 +3332,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 276,
-            "atk": 195,
-            "def": 455,
-            "spa": 138,
-            "spd": 157,
-            "spe": 81
+            "hp": 262,
+            "atk": 185,
+            "def": 431,
+            "spa": 131,
+            "spd": 149,
+            "spe": 77
           },
           "moves": [
             "stealthrock",
@@ -3365,7 +3365,7 @@
           "speciesID": 82,
           "species": "Magneton",
           "displayName": "Magneton",
-          "level": 95,
+          "level": 90,
           "ability": "Magnet Pull",
           "nature": "Timid",
           "gender": "",
@@ -3380,12 +3380,12 @@
             "spe": 30
           },
           "stats": {
-            "hp": 229,
-            "atk": 132,
-            "def": 214,
-            "spa": 261,
-            "spd": 167,
-            "spe": 182
+            "hp": 217,
+            "atk": 126,
+            "def": 203,
+            "spa": 248,
+            "spd": 158,
+            "spe": 173
           },
           "moves": [
             "thunderbolt",
@@ -3413,7 +3413,7 @@
           "speciesID": 212,
           "species": "Scizor",
           "displayName": "Scizor",
-          "level": 95,
+          "level": 90,
           "ability": "Technician",
           "nature": "Adamant",
           "gender": "",
@@ -3428,12 +3428,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 267,
-            "atk": 309,
-            "def": 224,
-            "spa": 124,
-            "spd": 186,
-            "spe": 157
+            "hp": 253,
+            "atk": 292,
+            "def": 212,
+            "spa": 117,
+            "spd": 176,
+            "spe": 149
           },
           "moves": [
             "bulletpunch",
@@ -3461,7 +3461,7 @@
           "speciesID": 227,
           "species": "Skarmory",
           "displayName": "Skarmory",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Careful",
           "gender": "",
@@ -3476,12 +3476,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 186,
-            "def": 300,
-            "spa": 99,
-            "spd": 183,
-            "spe": 167
+            "hp": 244,
+            "atk": 176,
+            "def": 284,
+            "spa": 93,
+            "spd": 173,
+            "spe": 158
           },
           "moves": [
             "roost",
@@ -3509,7 +3509,7 @@
           "speciesID": 205,
           "species": "Forretress",
           "displayName": "Forretress",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Relaxed",
           "gender": "",
@@ -3524,12 +3524,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 276,
-            "atk": 205,
-            "def": 330,
-            "spa": 148,
-            "spd": 148,
-            "spe": 99
+            "hp": 262,
+            "atk": 194,
+            "def": 312,
+            "spa": 140,
+            "spd": 140,
+            "spe": 93
           },
           "moves": [
             "spikes",
@@ -3565,7 +3565,7 @@
           "speciesID": 58,
           "species": "Growlithe",
           "displayName": "Growlithe",
-          "level": 95,
+          "level": 90,
           "ability": "Intimidate",
           "nature": "Impish",
           "gender": "",
@@ -3580,12 +3580,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 238,
-            "atk": 167,
-            "def": 130,
-            "spa": 150,
-            "spd": 129,
-            "spe": 148
+            "hp": 226,
+            "atk": 158,
+            "def": 124,
+            "spa": 142,
+            "spd": 122,
+            "spe": 140
           },
           "moves": [
             "flareblitz",
@@ -3613,7 +3613,7 @@
           "speciesID": 77,
           "species": "Ponyta",
           "displayName": "Ponyta",
-          "level": 95,
+          "level": 90,
           "ability": "Flame Body",
           "nature": "Jolly",
           "gender": "",
@@ -3628,12 +3628,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 229,
-            "atk": 195,
-            "def": 138,
-            "spa": 141,
-            "spd": 157,
-            "spe": 225
+            "hp": 217,
+            "atk": 185,
+            "def": 131,
+            "spa": 134,
+            "spd": 149,
+            "spe": 213
           },
           "moves": [
             "flareblitz",
@@ -3661,7 +3661,7 @@
           "speciesID": 78,
           "species": "Rapidash",
           "displayName": "Rapidash",
-          "level": 95,
+          "level": 90,
           "ability": "Flash Fire",
           "nature": "Jolly",
           "gender": "",
@@ -3676,12 +3676,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 224,
-            "def": 167,
-            "spa": 167,
-            "spd": 186,
-            "spe": 256
+            "hp": 244,
+            "atk": 212,
+            "def": 158,
+            "spa": 158,
+            "spd": 176,
+            "spe": 243
           },
           "moves": [
             "flareblitz",
@@ -3709,7 +3709,7 @@
           "speciesID": 59,
           "species": "Arcanine",
           "displayName": "Arcanine",
-          "level": 95,
+          "level": 90,
           "ability": "Flash Fire",
           "nature": "Adamant",
           "gender": "",
@@ -3724,12 +3724,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 267,
-            "def": 186,
-            "spa": 201,
-            "spd": 186,
-            "spe": 214
+            "hp": 289,
+            "atk": 253,
+            "def": 176,
+            "spa": 190,
+            "spd": 176,
+            "spe": 203
           },
           "moves": [
             "flareblitz",
@@ -3757,7 +3757,7 @@
           "speciesID": 38,
           "species": "Ninetales",
           "displayName": "Ninetales",
-          "level": 95,
+          "level": 90,
           "ability": "Drought",
           "nature": "Timid",
           "gender": "",
@@ -3772,12 +3772,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 273,
-            "atk": 160,
-            "def": 176,
-            "spa": 188,
-            "spd": 224,
-            "spe": 246
+            "hp": 259,
+            "atk": 152,
+            "def": 167,
+            "spa": 178,
+            "spd": 212,
+            "spe": 233
           },
           "moves": [
             "flamethrower",
@@ -3805,7 +3805,7 @@
           "speciesID": 126,
           "species": "Magmar",
           "displayName": "Magmar",
-          "level": 95,
+          "level": 90,
           "ability": "Vital Spirit",
           "nature": "Modest",
           "gender": "",
@@ -3820,12 +3820,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 192,
-            "def": 142,
-            "spa": 245,
-            "spd": 195,
-            "spe": 211
+            "hp": 244,
+            "atk": 182,
+            "def": 135,
+            "spa": 233,
+            "spd": 185,
+            "spe": 200
           },
           "moves": [
             "flamethrower",
@@ -3861,7 +3861,7 @@
           "speciesID": 86,
           "species": "Seel",
           "displayName": "Seel",
-          "level": 95,
+          "level": 90,
           "ability": "Thick Fat",
           "nature": "Adamant",
           "gender": "",
@@ -3876,12 +3876,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 130,
-            "def": 138,
-            "spa": 107,
-            "spd": 167,
-            "spe": 119
+            "hp": 244,
+            "atk": 124,
+            "def": 131,
+            "spa": 101,
+            "spd": 158,
+            "spe": 113
           },
           "moves": [
             "aquajet",
@@ -3909,7 +3909,7 @@
           "speciesID": 87,
           "species": "Dewgong",
           "displayName": "Dewgong",
-          "level": 95,
+          "level": 90,
           "ability": "Hydration",
           "nature": "Calm",
           "gender": "",
@@ -3924,12 +3924,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 150,
-            "def": 186,
-            "spa": 167,
-            "spd": 235,
-            "spe": 167
+            "hp": 289,
+            "atk": 142,
+            "def": 176,
+            "spa": 158,
+            "spd": 223,
+            "spe": 158
           },
           "moves": [
             "rest",
@@ -3957,7 +3957,7 @@
           "speciesID": 221,
           "species": "Piloswine",
           "displayName": "Piloswine",
-          "level": 95,
+          "level": 90,
           "ability": "Thick Fat",
           "nature": "Adamant",
           "gender": "",
@@ -3972,12 +3972,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 324,
-            "atk": 246,
-            "def": 186,
-            "spa": 133,
-            "spd": 148,
-            "spe": 129
+            "hp": 307,
+            "atk": 233,
+            "def": 176,
+            "spa": 126,
+            "spd": 140,
+            "spe": 122
           },
           "moves": [
             "stealthrock",
@@ -4005,7 +4005,7 @@
           "speciesID": 124,
           "species": "Jynx",
           "displayName": "Jynx",
-          "level": 95,
+          "level": 90,
           "ability": "Dry Skin",
           "nature": "Timid",
           "gender": "",
@@ -4020,12 +4020,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 257,
-            "atk": 116,
-            "def": 100,
-            "spa": 252,
-            "spd": 214,
-            "spe": 235
+            "hp": 244,
+            "atk": 109,
+            "def": 95,
+            "spa": 239,
+            "spd": 203,
+            "spe": 223
           },
           "moves": [
             "nastyplot",
@@ -4053,7 +4053,7 @@
           "speciesID": 131,
           "species": "Lapras",
           "displayName": "Lapras",
-          "level": 95,
+          "level": 90,
           "ability": "Hydration",
           "nature": "Modest",
           "gender": "",
@@ -4068,12 +4068,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 381,
-            "atk": 175,
-            "def": 186,
-            "spa": 214,
-            "spd": 214,
-            "spe": 148
+            "hp": 361,
+            "atk": 166,
+            "def": 176,
+            "spa": 203,
+            "spd": 203,
+            "spe": 140
           },
           "moves": [
             "hydropump",
@@ -4101,7 +4101,7 @@
           "speciesID": 215,
           "species": "Sneasel",
           "displayName": "Sneasel",
-          "level": 95,
+          "level": 90,
           "ability": "Inner Focus",
           "nature": "Jolly",
           "gender": "",
@@ -4116,12 +4116,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 238,
-            "atk": 214,
-            "def": 138,
-            "spa": 90,
-            "spd": 176,
-            "spe": 277
+            "hp": 226,
+            "atk": 203,
+            "def": 131,
+            "spa": 85,
+            "spd": 167,
+            "spe": 262
           },
           "moves": [
             "icepunch",
@@ -4157,7 +4157,7 @@
           "speciesID": 111,
           "species": "Rhyhorn",
           "displayName": "Rhyhorn",
-          "level": 95,
+          "level": 90,
           "ability": "Rock Head",
           "nature": "Adamant",
           "gender": "",
@@ -4172,12 +4172,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 214,
-            "def": 214,
-            "spa": 81,
-            "spd": 91,
-            "spe": 81
+            "hp": 271,
+            "atk": 203,
+            "def": 203,
+            "spa": 77,
+            "spd": 86,
+            "spe": 77
           },
           "moves": [
             "doubleedge",
@@ -4205,7 +4205,7 @@
           "speciesID": 51,
           "species": "Dugtrio",
           "displayName": "Dugtrio",
-          "level": 95,
+          "level": 90,
           "ability": "Sand Force",
           "nature": "Jolly",
           "gender": "",
@@ -4220,12 +4220,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 200,
-            "atk": 186,
-            "def": 129,
-            "spa": 116,
-            "spd": 167,
-            "spe": 288
+            "hp": 190,
+            "atk": 176,
+            "def": 122,
+            "spa": 109,
+            "spd": 158,
+            "spe": 272
           },
           "moves": [
             "earthquake",
@@ -4253,7 +4253,7 @@
           "speciesID": 31,
           "species": "Nidoqueen",
           "displayName": "Nidoqueen",
-          "level": 95,
+          "level": 90,
           "ability": "Sheer Force",
           "nature": "Modest",
           "gender": "",
@@ -4268,12 +4268,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 171,
-            "def": 199,
-            "spa": 193,
-            "spd": 195,
-            "spe": 178
+            "hp": 289,
+            "atk": 162,
+            "def": 189,
+            "spa": 183,
+            "spd": 185,
+            "spe": 169
           },
           "moves": [
             "earthpower",
@@ -4301,7 +4301,7 @@
           "speciesID": 34,
           "species": "Nidoking",
           "displayName": "Nidoking",
-          "level": 95,
+          "level": 90,
           "ability": "Sheer Force",
           "nature": "Timid",
           "gender": "",
@@ -4316,12 +4316,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 288,
-            "atk": 188,
-            "def": 180,
-            "spa": 195,
-            "spd": 176,
-            "spe": 214
+            "hp": 273,
+            "atk": 178,
+            "def": 171,
+            "spa": 185,
+            "spd": 167,
+            "spe": 203
           },
           "moves": [
             "earthpower",
@@ -4349,7 +4349,7 @@
           "speciesID": 112,
           "species": "Rhydon",
           "displayName": "Rhydon",
-          "level": 95,
+          "level": 90,
           "ability": "Rock Head",
           "nature": "Adamant",
           "gender": "",
@@ -4364,12 +4364,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 333,
-            "atk": 309,
-            "def": 262,
-            "spa": 107,
-            "spd": 119,
-            "spe": 110
+            "hp": 316,
+            "atk": 292,
+            "def": 248,
+            "spa": 101,
+            "spd": 113,
+            "spe": 104
           },
           "moves": [
             "stealthrock",
@@ -4397,7 +4397,7 @@
           "speciesID": 232,
           "species": "Donphan",
           "displayName": "Donphan",
-          "level": 95,
+          "level": 90,
           "ability": "Sturdy",
           "nature": "Impish",
           "gender": "",
@@ -4412,12 +4412,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 305,
-            "atk": 262,
-            "def": 288,
-            "spa": 133,
-            "spd": 148,
-            "spe": 129
+            "hp": 289,
+            "atk": 248,
+            "def": 272,
+            "spa": 126,
+            "spd": 140,
+            "spe": 122
           },
           "moves": [
             "rapidspin",
@@ -4453,7 +4453,7 @@
           "speciesID": 148,
           "species": "Dragonair",
           "displayName": "Dragonair",
-          "level": 95,
+          "level": 90,
           "ability": "Shed Skin",
           "nature": "Careful",
           "gender": "",
@@ -4468,12 +4468,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 250,
-            "atk": 194,
-            "def": 157,
-            "spa": 150,
-            "spd": 183,
-            "spe": 167
+            "hp": 237,
+            "atk": 184,
+            "def": 149,
+            "spa": 142,
+            "spd": 173,
+            "spe": 158
           },
           "moves": [
             "dragondance",
@@ -4501,7 +4501,7 @@
           "speciesID": 230,
           "species": "Kingdra",
           "displayName": "Kingdra",
-          "level": 95,
+          "level": 90,
           "ability": "Swift Swim",
           "nature": "Modest",
           "gender": "",
@@ -4516,12 +4516,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 276,
-            "atk": 192,
-            "def": 214,
-            "spa": 235,
-            "spd": 214,
-            "spe": 195
+            "hp": 262,
+            "atk": 182,
+            "def": 203,
+            "spa": 223,
+            "spd": 203,
+            "spe": 185
           },
           "moves": [
             "dracometeor",
@@ -4549,7 +4549,7 @@
           "speciesID": 149,
           "species": "Dragonite",
           "displayName": "Dragonite",
-          "level": 95,
+          "level": 90,
           "ability": "Multiscale",
           "nature": "Adamant",
           "gender": "",
@@ -4564,12 +4564,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 307,
-            "atk": 317,
-            "def": 214,
-            "spa": 201,
-            "spd": 224,
-            "spe": 186
+            "hp": 291,
+            "atk": 301,
+            "def": 203,
+            "spa": 190,
+            "spd": 212,
+            "spe": 176
           },
           "moves": [
             "dragondance",
@@ -4597,7 +4597,7 @@
           "speciesID": 373,
           "species": "Salamence",
           "displayName": "Salamence",
-          "level": 95,
+          "level": 90,
           "ability": "Moxie",
           "nature": "Naive",
           "gender": "",
@@ -4612,12 +4612,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 314,
-            "atk": 290,
-            "def": 186,
-            "spa": 243,
-            "spd": 167,
-            "spe": 246
+            "hp": 298,
+            "atk": 275,
+            "def": 176,
+            "spa": 230,
+            "spd": 158,
+            "spe": 233
           },
           "moves": [
             "outrage",
@@ -4645,7 +4645,7 @@
           "speciesID": 330,
           "species": "Flygon",
           "displayName": "Flygon",
-          "level": 95,
+          "level": 90,
           "ability": "Levitate",
           "nature": "Jolly",
           "gender": "",
@@ -4660,12 +4660,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 286,
-            "atk": 224,
-            "def": 186,
-            "spa": 167,
-            "spd": 186,
-            "spe": 246
+            "hp": 271,
+            "atk": 212,
+            "def": 176,
+            "spa": 158,
+            "spd": 176,
+            "spe": 233
           },
           "moves": [
             "outrage",
@@ -4693,7 +4693,7 @@
           "speciesID": 612,
           "species": "Haxorus",
           "displayName": "Haxorus",
-          "level": 95,
+          "level": 90,
           "ability": "Mold Breaker",
           "nature": "Jolly",
           "gender": "",
@@ -4708,12 +4708,12 @@
             "spe": 31
           },
           "stats": {
-            "hp": 278,
-            "atk": 313,
-            "def": 205,
-            "spa": 133,
-            "spd": 167,
-            "spe": 239
+            "hp": 264,
+            "atk": 297,
+            "def": 194,
+            "spa": 126,
+            "spd": 158,
+            "spe": 227
           },
           "moves": [
             "dragondance",
@@ -7998,7 +7998,7 @@
     }
   ],
   "levelPolicy": {
-    "gymLeaders": 95,
+    "gymLeaders": 90,
     "eliteFour": 95,
     "championsAndRed": 100
   },
@@ -8008,6 +8008,7 @@
     "challenge-bw-v4-role-opponent-levels/6c25210dee2c3830259f1cf22730619d60e56fd65802971f134b8fb7f65afaea",
     "challenge-bw-v5-red-mewtwo/bb4209190f979fdcd7995827e00629030c261579f7ef2483e7033c1ae1d8d7fb",
     "challenge-bw-v6-red-mewtwo-recovery/60ccc86942e79cc8ef71d79f73d2e41da3cdfeff2d26a6d82b82f54676696089",
-    "challenge-bw-v7-role-items/906e0a5cec66ffa5ea9ac03262447019dc7feb2cf5fb91cc0cbc5b29e64d8779"
+    "challenge-bw-v7-role-items/906e0a5cec66ffa5ea9ac03262447019dc7feb2cf5fb91cc0cbc5b29e64d8779",
+    "challenge-bw-v8-gym-elite-95/add487a973ef3e96fbe88f54aa23c1e98fa0c0556433d0d5422b2cce0ed379f5"
   ]
 }

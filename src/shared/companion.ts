@@ -71,6 +71,7 @@ export const shopCatalog = {
   mint: { name: '민트', icon: '🌿', price: 100_000_000, description: '현재 포켓몬의 성격을 랜덤으로 바꿔줘요.' },
   redMaple: { name: '붉은 단풍', icon: '🍁', price: 100_000_000, description: '선택한 포켓몬의 종족값을 랜덤하게 변경해요.' },
   rareCandy: { name: '이상한 사탕', icon: '🍬', sprite: 'rare-candy', price: 500_000_000, description: '현재 포켓몬의 경험치를 100M 올려줘요.' },
+  shinyMedicine: { name: '반짝이는 이슬', icon: '💧', price: 6_000_000_000, minimumPrice: 1_000_000_000, requiredGraduates: 150, description: '졸업한 포켓몬 한 마리를 이로치로 바꿔줘요.' },
   shinyCharm: { name: '이로치 부적', icon: '✨', sprite: 'shiny-charm', price: 3_000_000_000, description: '보유하면 이로치 포켓몬이 태어날 확률이 올라가요.' },
   egg: { name: '포켓몬 알', icon: '🥚', sprite: 'egg', price: 1_000_000_000, description: '지금 포켓몬을 놓아주고 새 알로 다시 시작해요.' },
   eggUncommon: { name: '고급 알', icon: '🥚', sprite: 'egg', price: 2_500_000_000, description: '지금 포켓몬을 놓아주고 고급 이상이 확정으로 나오는 알을 받아요.' },
@@ -79,7 +80,7 @@ export const shopCatalog = {
 export type Product = keyof typeof shopCatalog;
 export type BagItem = Exclude<Product, 'egg' | 'eggUncommon' | 'eggRare'>;
 export type EggTier = Extract<Rarity, 'uncommon' | 'rare'>;
-export const bagItems: BagItem[] = ['rareCandy', 'mint', 'redMaple', 'shinyCharm'];
+export const bagItems: BagItem[] = ['rareCandy', 'mint', 'redMaple', 'shinyCharm', 'shinyMedicine'];
 export const candyXP = 100_000_000;
 
 export type CompanionAction =

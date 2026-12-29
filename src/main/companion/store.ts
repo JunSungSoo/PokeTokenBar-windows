@@ -1,6 +1,7 @@
+import { validChampionClaims, validChampionQueue, validChampionPrize, samePrize, type ChampionPrize } from '../../utils/champion-prizes.js';
 import type{CompanionNotice}from'./events.js';
 import {validBattleDefaultItem}from'./battle-items.js';
-import {generateProfile,enrichIdentity,profileMetadata,abilityOptions} from './profile.js';
+import {generateProfile,enrichIdentity,currentAbility,profileMetadata,abilityOptions} from './profile.js';
 import { mergeCandyLedgers, observeCandyWindows, type CandyLedger, type CandyWindow } from './candy-grants.js';
 import { object, type Row } from '../usage/jsonl.js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
@@ -59,6 +60,8 @@ interface Save extends CandyLedger {
   representativeSpeciesID?: number;
   representativeForm?: string;
   challengeCashClaims?: Record<string, number>;
+  challengeChampionClaims?: Record<string, ChampionPrize>;
+  pendingChampionPokemon?: ChampionPrize[];
   challengeShinyClaims?:Record<string,string>;
   graduated: (Individual & { graduatedAt: number })[];
 }
@@ -66,7 +69,7 @@ interface Save extends CandyLedger {
 export const hatchThreshold = 5_000_000;
 const graduation = { common: 750_000_000, uncommon: 1_875_000_000, rare: 3_000_000_000, legendary: 6_000_000_000 };
 export type ImportedProgress = Pick<Save, 'raised' | 'progress' | 'active' | 'graduated' | 'spentTokens' |
-  'inventory' | 'eggTier' | 'pendingHatchID' | 'pendingForm' | 'collectedFinals' | 'eggPrayers' | 'representativeSpeciesID' | 'representativeForm' | 'challengeCashClaims'|'challengeShinyClaims'> & CandyLedger;
+  'inventory' | 'eggTier' | 'pendingHatchID' | 'pendingForm' | 'collectedFinals' | 'eggPrayers' | 'representativeSpeciesID' | 'representativeForm' | 'challengeCashClaims'|'challengeShinyClaims' | 'challengeChampionClaims' | 'pendingChampionPokemon'> & CandyLedger;
 
 function routeOf(individual: Individual): Species[] {
   return individual.route ?? families[individual.family];
@@ -82,10 +85,15 @@ function threshold(individual: Individual | null, difficulty = 1): number {
 
 const statNames = ['hp', 'attack', 'defense', 'specialAttack', 'specialDefense', 'speed'];
 
+function unitPrice(item: { price: number; minimumPrice?: number }, difficulty = 1): number {
+  return Math.max(item.minimumPrice ?? 0, Math.round(item.price * difficulty));
+}
+
 function wallet(state: Save): number {
+  const championBonus = Object.keys(state.challengeChampionClaims ?? {}).length * 5_000_000_000;
   const bonus = Object.values(state.challengeCashClaims ?? {}).reduce((sum, amount) =>
     Math.min(Number.MAX_SAFE_INTEGER, sum + Math.min(500_000_000, amount)), 0);
-  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, state.raised - (state.spentTokens ?? 0) + bonus));
+  return Math.min(Number.MAX_SAFE_INTEGER, Math.max(0, state.raised - (state.spentTokens ?? 0) + bonus + championBonus));
 }
 
 function disguised(mon: Individual): boolean {
@@ -120,7 +128,7 @@ function profile(individual: Individual & { graduatedAt?: number }): CompanionPr
     ivs: ivs ? Object.fromEntries(statNames.flatMap(key => typeof ivs[key] === 'number' ? [[key, ivs[key]]] : [])) : undefined,
     gender: saved?.gender === 'male' || saved?.gender === 'female' || saved?.gender === 'genderless' ? saved.gender : undefined,
     abilityIsHidden: saved?.abilityIsHidden === true,
-    ability: typeof saved?.abilityName === 'string' ? saved.abilityName : undefined,
+    ability: saved && currentAbility(saved, routeOf(individual)[individual.stage].number, individual.form),
     hasCustomMoves:saved?.hasCustomMoves===true,
     prayers:individual.prayers,
     moves: Array.isArray(saved?.moves) ? saved.moves.slice(0,4).flatMap(move => {
@@ -203,7 +211,7 @@ function view(state: Save): CompanionView {
     economy: {
       growthDifficulty: state.growthDifficulty ?? 1, shopDifficulty: state.shopDifficulty ?? 1,
       prices: Object.fromEntries(Object.entries(shopCatalog).map(([id, item]) =>
-        [id, Math.round(item.price * (state.shopDifficulty ?? 1))])) as CompanionView['economy']['prices'],
+        [id, unitPrice(item, state.shopDifficulty)])) as CompanionView['economy']['prices'],
       wallet: wallet(state), spent: state.spentTokens ?? 0, inventory: state.inventory ?? {},
       eggTier: state.eggTier, maxCandy: maxCandy(state, candyStages), candyStages,
       representative: representativeRows.length ? { speciesID: state.representativeSpeciesID!, form: appearance(state.representativeSpeciesID!, state.representativeForm).form } : null,
@@ -256,6 +264,8 @@ function validate(value: unknown): Save {
         .every(([key, count]) => bagItems.includes(key as BagItem) && validNumber(count)))) ||
       (state.challengeCashClaims !== undefined && (!object(state.challengeCashClaims) ||
         !Object.values(state.challengeCashClaims).every(validNumber))) ||
+      (state.challengeChampionClaims !== undefined && !validChampionClaims(state.challengeChampionClaims)) ||
+      (state.pendingChampionPokemon !== undefined && !validChampionQueue(state.pendingChampionPokemon)) ||
       (state.challengeShinyClaims!==undefined&&(!object(state.challengeShinyClaims)||!Object.values(state.challengeShinyClaims).every(value=>typeof value==='string'&&value.length<=256))) ||
       (state.eggTier !== undefined && state.eggTier !== 'uncommon' && state.eggTier !== 'rare') ||
       (state.pendingHatchID !== undefined && !hatchData.some(([id, parent]) => id === state.pendingHatchID && !parent)) ||
@@ -324,10 +334,10 @@ for (const [id, parent] of hatchData) {
   if (parent) evolutionChildren.set(parent, [...(evolutionChildren.get(parent) ?? []), id]);
 }
 
-function hatch(state: Save, now: number, rollDitto: () => boolean): Individual {
+function hatch(state: Save, now: number, rollDitto: () => boolean, prize?: ChampionPrize): Individual {
   const finals=completedFinals(state),collected=new Set([...finals].map(key=>Number(key.split(':')[0])));
   const ceiling = state.eggTier === 'rare' ? 45 : state.eggTier === 'uncommon' ? 120 : 255;
-  const candidates = hatchRoots.filter(([, , rate]) => rate <= ceiling);
+  const candidates = prize ? hatchRoots.filter(([id]) => id === prize.speciesID) : hatchRoots.filter(([, , rate]) => rate <= ceiling);
   const weights = candidates.map(([id, , rate]) => collected.has(id) ? Math.max(1, Math.floor(rate / 2)) : rate);
   let roll = randomInt(weights.reduce((sum, weight) => sum + weight, 0));
   const [base, , rate, legendary] = candidates.find(([id]) => id === state.pendingHatchID) ??
@@ -345,15 +355,16 @@ function hatch(state: Save, now: number, rollDitto: () => boolean): Individual {
   const forms = lineForms(base, ids);
   const collectedForms = new Set(state.graduated.filter(item => routeOf(item)[0].number === base).map(item => item.form));
   const weightedForms = forms.flatMap(form => collectedForms.has(form) ? [form] : [form, form]);
-  const pendingForm = base === state.pendingHatchID ? state.pendingForm : undefined;
+  const pendingForm = !prize && base === state.pendingHatchID ? state.pendingForm : undefined;
   const form = pendingForm && forms.includes(pendingForm) ? pendingForm
     : weightedForms.length ? weightedForms[randomInt(weightedForms.length)] : undefined;
   const macProfile=generateProfile(BigInt('0x'+id.replaceAll('-','').slice(0,16)),id);enrichIdentity(macProfile,profileMetadata(base,form),form);
+  if (prize) Object.assign(macProfile, { level: 1, startsAtLevelOne: true });
   return {
     id, family: -1, stage: 0, hatchedAt: now, route: ids.map(id => speciesFor(id)),
-    dittoDisguise: rarity === 'common' && ids.length >= 2 && rollDitto() ? base : undefined,
+    dittoDisguise: !prize && rarity === 'common' && ids.length >= 2 && rollDitto() ? base : undefined,
     repeat: collected.has(base), rarity, nature: natures[randomInt(natures.length)],
-    shiny: randomInt(state.inventory?.shinyCharm ? 48 : 64) === 0, form, level: 5,
+    shiny: prize?.isShiny ?? (randomInt(state.inventory?.shinyCharm ? 48 : 64) === 0), form, level: prize ? 1 : 5,
     macProfile,prayers:state.eggPrayers,
   };
 }
@@ -378,7 +389,9 @@ function advance(state: Save, delta: number, now: number, rollDitto: () => boole
     const earlier = Array.from({ length: mon.stage }, (_, stage) => threshold({ ...mon, stage })).reduce((a, b) => a + b, 0);
     const growth = Math.min(graduation[rarity], (earlier + state.progress / (state.growthDifficulty ?? 1)) * (mon.repeat ? 2 : 1));
     saved.growthTokens = Math.max(typeof saved.growthTokens === 'number' ? saved.growthTokens : 0, growth);
-    const level = Math.min(100, Math.max(mon.level ?? 5, 5 + Math.floor(95 * Number(saved.growthTokens) / graduation[rarity])));
+    const startingLevel = saved.startsAtLevelOne === true ? 1 : 5;
+    const earnedLevel = startingLevel + Math.floor((100 - startingLevel) * Number(saved.growthTokens) / graduation[rarity]);
+    const level = Math.min(100, Math.max(mon.level ?? startingLevel, earnedLevel));
     saved.level = mon.level = level;
   }
   while (state.active) {
@@ -422,10 +435,13 @@ function advance(state: Save, delta: number, now: number, rollDitto: () => boole
       state.active.stage++;
     } else {
       state.collectedFinals=[...completedFinals(state),routeOf(state.active)[0].number+':'+routeOf(state.active).at(-1)!.number].filter((key,index,all)=>all.indexOf(key)===index);
-      notices.push({title:'🎓 졸업!',body:'{name} 졸업 → 도감에 보존. 새 Token Egg가 도착했어요!',args:{name:route.at(-1)!.name},species:{name:route.at(-1)!.number}});
+      const prize = state.pendingChampionPokemon?.shift();
+      notices.push({title:'🎓 졸업!',body:prize ? '{name} 졸업! 챔피언 보상 포켓몬이 합류했어요.' : '{name} 졸업 → 도감에 보존. 새 Token Egg가 도착했어요!',args:{name:route.at(-1)!.name},species:{name:route.at(-1)!.number}});
       state.graduated.push({ ...state.active, graduatedAt: now });
-      state.active = null;
-      state.progress = 0; // A new egg starts empty, as on macOS.
+      state.progress = 0;
+      state.active = prize ? hatch(state, now, rollDitto, prize) : null;
+      delete state.pendingHatchID;
+      delete state.pendingForm;
     }
   }
   return reveal;
@@ -475,6 +491,7 @@ export class CompanionStore {
         inventory:state.inventory??{},collectedFinals:[...completedFinals(state)],language,lastDate,
         eggTier:state.eggTier,pendingHatchID:state.pendingHatchID,pendingForm:state.pendingForm,eggPrayers:state.eggPrayers===undefined?undefined:{count:state.eggPrayers},
         representativeSpeciesID:state.representativeSpeciesID,representativeForm:state.representativeForm,
+        challengeChampionClaims: state.challengeChampionClaims, pendingChampionPokemon: state.pendingChampionPokemon,
         challengeCashClaims:state.challengeCashClaims,challengeShinyClaims:state.challengeShinyClaims,candyFeatureSeeded:state.candyFeatureSeeded,candyGrantTier:state.candyGrantTier,candyWindowEpoch:state.candyWindowEpoch,
       }},null,2);
     });
@@ -521,7 +538,10 @@ export class CompanionStore {
       const notices:CompanionNotice[]=[];
       let reveal: CompanionView['dittoReveal'];
       if (action.kind === 'buy') {
-        const cost = Math.round(shopCatalog[action.product].price * (state.shopDifficulty ?? 1)) * action.quantity;
+        if (action.product === 'shinyMedicine' && state.graduated.filter(entry => entry.releasedAt === undefined).length < shopCatalog.shinyMedicine.requiredGraduates) {
+          throw new Error('보유한 졸업 포켓몬이 150마리 이상이어야 구매할 수 있습니다.');
+        }
+        const cost = unitPrice(shopCatalog[action.product], state.shopDifficulty) * action.quantity;
         if (!validNumber(cost) || action.quantity < 1 || cost > wallet(state) ||
           !Number.isSafeInteger((state.spentTokens ?? 0) + cost)) throw new Error('구매 수량과 잔액을 확인해 주세요.');
         if (action.product === 'egg' || action.product === 'eggUncommon' || action.product === 'eggRare') {
@@ -546,7 +566,11 @@ export class CompanionStore {
         let consumed = action.quantity;
         if (!validNumber(action.quantity) || action.quantity < 1 || owned < action.quantity ||
           (action.item !== 'rareCandy' && action.quantity !== 1)) throw new Error('사용할 아이템과 수량을 확인해 주세요.');
-        if (action.item === 'redMaple') {
+        if (action.item === 'shinyMedicine') {
+          const target = state.graduated.find(entry => entry.id === action.id && entry.releasedAt === undefined);
+          if (!target || target.shiny) throw new Error('이로치가 아닌 졸업 포켓몬을 선택해 주세요.');
+          target.shiny = true;
+        } else if (action.item === 'redMaple') {
           const target = state.graduated.find(item => item.id === action.id && item.releasedAt === undefined);
           if (!target?.macProfile) throw new Error('개체값을 변경할 수 있는 졸업 개체를 선택해 주세요.');
           target.macProfile.ivs = Object.fromEntries(statNames.map(stat => [stat, randomInt(32)]));
@@ -610,9 +634,11 @@ export class CompanionStore {
     const source = validate(object(envelope.files)?.['companion-v1.json']);
     const { raised, progress, active, graduated, spentTokens, inventory, eggTier, pendingHatchID, pendingForm,collectedFinals,
       eggPrayers, representativeSpeciesID, representativeForm, challengeCashClaims,challengeShinyClaims,
+      challengeChampionClaims, pendingChampionPokemon,
       candyFeatureSeeded, candyGrantTier, candyWindowEpoch, candyArmedWindows } = source;
     return { raised, progress, active, graduated, spentTokens, inventory, eggTier, pendingHatchID, pendingForm,collectedFinals,
       eggPrayers, representativeSpeciesID, representativeForm, challengeCashClaims,challengeShinyClaims,
+      challengeChampionClaims, pendingChampionPokemon,
       candyFeatureSeeded, candyGrantTier, candyWindowEpoch, candyArmedWindows };
   }
 
@@ -693,6 +719,7 @@ export class CompanionStore {
       replacement.shopDifficulty = current.shopDifficulty;
       Object.assign(replacement, mergeCandyLedgers(replacement, current));
       replacement.challengeCashClaims={...replacement.challengeCashClaims,...current.challengeCashClaims};
+      replacement.challengeChampionClaims = { ...replacement.challengeChampionClaims, ...current.challengeChampionClaims };
       replacement.challengeShinyClaims={...replacement.challengeShinyClaims,...current.challengeShinyClaims};
       this.refreshCachedMoves(replacement);
       await commit(this.path, JSON.stringify(replacement));
@@ -720,13 +747,31 @@ export class CompanionStore {
     const result=this.queue.then(async()=>{if(this.tradeReservation)throw new Error('교환 확정이 끝난 뒤 우승 기록을 저장해 주세요.');const state=await load(this.path);let changed=false;for(const mon of state.graduated)if(ids.includes(mon.id)&&mon.championAchievedAt===undefined){mon.championAchievedAt=now;changed=true;}if(!changed)return null;await commit(this.path,JSON.stringify(validate(state)));return view(state);});this.queue=result.catch(()=>{});return result;
   }
 
-  claimChallenge(award:{runID:string;cash:number;recipient?:string}):Promise<CompanionView>{
+  legacyChampionReceipt(runID: string): Promise<string | undefined> {
+    return this.queue.then(async () => (await load(this.path)).challengeShinyClaims?.[runID]);
+  }
+
+  claimChallenge(award:{runID:string;cash:number;recipient?:string;prize?:ChampionPrize}):Promise<CompanionView>{
     const result=this.queue.then(async()=>{
       if(this.tradeReservation)throw new Error('교환 확정이 끝난 뒤 보상을 받아 주세요.');
       if(!award.runID||award.runID.length>128||!Number.isSafeInteger(award.cash)||award.cash<0||award.cash>500000000)throw new Error('잘못된 챌린지 보상입니다.');
       const state=await load(this.path);
       state.challengeCashClaims??={};state.challengeShinyClaims??={};
-      if(award.recipient){
+      if (award.prize) {
+        if (!validChampionPrize(award.prize) || award.recipient || award.cash || state.challengeShinyClaims[award.runID]) {
+          throw new Error('잘못된 챔피언 보상입니다.');
+        }
+        const claims = state.challengeChampionClaims ??= {};
+        const previous = claims[award.runID];
+        if (previous && !samePrize(previous, award.prize)) throw new Error('이미 다른 챔피언 보상을 선택했습니다.');
+        if (!previous) {
+          const inventory = state.inventory ??= {};
+          inventory.shinyMedicine = (inventory.shinyMedicine ?? 0) + 3;
+          claims[award.runID] = award.prize;
+          (state.pendingChampionPokemon ??= []).push(award.prize);
+        }
+      } else if(award.recipient){
+        if (state.challengeChampionClaims?.[award.runID]) throw new Error('이미 챔피언 보상을 받았습니다.');
         const previous=state.challengeShinyClaims[award.runID];
         if(previous&&previous!==award.recipient)throw new Error('이미 다른 포켓몬에게 보상을 적용했습니다.');
         if(!previous){const target=state.graduated.find(p=>p.id===award.recipient&&p.releasedAt===undefined);

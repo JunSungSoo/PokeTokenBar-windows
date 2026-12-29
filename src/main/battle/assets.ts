@@ -1,11 +1,12 @@
 import {createServer,type Server} from 'node:http';
 import {randomBytes} from 'node:crypto';
-import {readFile} from 'node:fs/promises';
+import {readFile, lstat} from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 import {resolve,extname,sep} from 'node:path';
 
 /** Read-only, token-scoped assets. No LAN listener, arbitrary files, or renderer RPC. */
 export class BattleAssets {
+  constructor(private readonly musicDirectory?: string) {}
   private server?:Server;private pending?:Promise<string>;
   start():Promise<string>{
     if(this.pending)return this.pending;
@@ -17,7 +18,19 @@ export class BattleAssets {
           if(req.method!=='GET'){res.writeHead(405).end();return;}
           const url=new URL(req.url ?? '/','http://127.0.0.1');
           const path=decodeURIComponent(url.pathname);if(!path.startsWith('/'+token+'/')){res.writeHead(404).end();return;}
-          const file=resolve(root,path.slice(token.length+2));if(!file.startsWith(resolve(root)+sep)){res.writeHead(404).end();return;}
+          const relative = path.slice(token.length + 2);
+          let file = resolve(root, relative);
+          if (!file.startsWith(resolve(root) + sep)) { res.writeHead(404).end(); return; }
+          if (relative.startsWith('music/')) {
+            const name = relative.slice('music/'.length);
+            if (!this.musicDirectory || !['wild-battle.ogg', 'trainer-victory.ogg', 'player-lost.ogg',
+              'RubySapphireChampionBattle.ogg', 'RubySapphireChampionVictory.ogg'].includes(name)) {
+              res.writeHead(404).end();
+              return;
+            }
+            file = resolve(this.musicDirectory, name);
+            if (!(await lstat(file)).isFile()) { res.writeHead(404).end(); return; }
+          }
           const bytes=await readFile(file);res.writeHead(200,{'Content-Type':types[extname(file)] ?? 'application/octet-stream','Access-Control-Allow-Origin':'*','X-Content-Type-Options':'nosniff','Cache-Control':'public,max-age=3600','Cross-Origin-Resource-Policy':'cross-origin'});res.end(bytes);
         }catch{res.writeHead(404).end();}
       });

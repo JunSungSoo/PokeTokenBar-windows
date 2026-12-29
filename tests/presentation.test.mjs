@@ -13,10 +13,10 @@ import {speciesFor} from '../dist/main/companion/catalog.js';
 test('shop interleaves eggs by price, preserves tied item order and sends owned passives to the end',()=>{
   for(const difficulty of [.1,.5,1,2]){
     const prices=Object.fromEntries(Object.entries(shopCatalog).map(([id,item])=>[id,Math.round(item.price*difficulty)]));
-    assert.deepEqual(sortedShop(prices,{}),['mint','redMaple','rareCandy','egg','eggUncommon','shinyCharm','eggRare']);
-    assert.deepEqual(sortedShop(prices,{shinyCharm:1}),['mint','redMaple','rareCandy','egg','eggUncommon','eggRare','shinyCharm']);
+    assert.deepEqual(sortedShop(prices,{}),['mint','redMaple','rareCandy','egg','eggUncommon','shinyCharm','eggRare','shinyMedicine']);
+    assert.deepEqual(sortedShop(prices,{shinyCharm:1}),['mint','redMaple','rareCandy','egg','eggUncommon','eggRare','shinyMedicine','shinyCharm']);
   }
-  assert.deepEqual(itemOrder,['rareCandy','mint','redMaple','shinyCharm']);
+  assert.deepEqual(itemOrder,['rareCandy','mint','redMaple','shinyCharm','shinyMedicine']);
   const scrambled={shinyCharm:1,redMaple:2,mint:3,rareCandy:4};
   assert.deepEqual(itemOrder.filter(id=>scrambled[id]>0),['rareCandy','mint','redMaple','shinyCharm']);
 });
@@ -56,8 +56,8 @@ test('home previews guaranteed evolution, conceals branches and preserves the re
 test('presentation constants match the Mac '+macReferenceRef+' source', {skip:!hasMacReference},async()=>{
   const model=readMacSource('Sources/PokeTokenBar/Core/CompanionModel.swift');
   const itemEnum=model.slice(model.indexOf('enum ItemKind:'),model.indexOf('var spriteName:'));
-  assert.deepEqual([...itemEnum.matchAll(/case (\w+)/g)].map(match=>match[1]),itemOrder);
-  assert.equal(productOrder.length,7);
+  assert.deepEqual([...itemEnum.matchAll(/case (\w+)/g)].map(match=>match[1]).filter(item => item !== 'safariTicket'),itemOrder);
+  assert.equal(productOrder.length,8);
   assert.match(model,/case \.mint, \.redMaple: return Mint.price/);
   assert.equal(shopCatalog.redMaple.price,shopCatalog.mint.price);
   assert.equal(shopCatalog.redMaple.price,Number(model.match(/enum Mint[\s\S]*?static let price = ([\d_]+)/)[1].replaceAll('_','')));
@@ -67,5 +67,5 @@ test('presentation constants match the Mac '+macReferenceRef+' source', {skip:!h
   assert.ok(store.includes('currentIsShiny || rarity == .legendary'));
   assert.ok(store.includes('ItemKind.allCases.compactMap'));
   assert.match(store,/var redMapleTargets:[^\r\n]+!\$0.isReleased && \$0.profile != nil/);
-  assert.match(store,/state.inventory\[ItemKind.redMaple.rawValue\]=itemCount\(\.redMaple\)-1/);
+  assert.match(store,/next\.inventory\[ItemKind\.redMaple\.rawValue\]\s*=\s*itemCount\(\.redMaple\)\s*-\s*1/);
 });
