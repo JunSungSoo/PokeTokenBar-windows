@@ -1,5 +1,9 @@
 import{prayerHoverLine}from'../../shared/pet-presentation.js';
 import {observeSystemState} from '../system-state.js';
+import { expandScanRoots } from './scan-roots.js';
+import { watch, type FSWatcher } from 'node:fs';
+import { AccountSchedule, type CodexConnection } from '../../utils/codex-account.js';
+import { ChatGPTActivity, activityInterval } from '../../utils/chatgpt-activity.js';
 import {CompanionEvents,localizedNotice,type CompanionNotice} from '../companion/events.js';
 import{defaultClaudeRoots,withAccountBlocks,claudeAccountSources,type ClaudeAccountSource}from'./claude-accounts.js';
 import {SessionKeys} from './session-key.js';
@@ -24,13 +28,13 @@ import { readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { basename, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { providers, providerLabels, type Provider, type UsageSnapshot } from '../../shared/usage.js';
-import { collectUsage,matchingScanFiles } from './scan.js';
+import { collectUsage, defaultRoots, matchingScanFiles } from './scan.js';
 import type { SaveImportPreview } from '../../shared/companion.js';
 import { decodeMacSave, detectSaveFormat, readSaveBytes, SaveImportError } from '../companion/mac-save.js';
 import { CompanionStore, type ImportedProgress } from '../companion/store.js';
 import type { Entry } from './entries.js';
 import { registerTradeIPC } from '../trade/ipc.js';
-import { fetchLimits } from './limits.js';
+import { codexConnection, fetchLimits } from './limits.js';
 
 function settingsPath(provider: Provider): string {
   return join(app.getPath('userData'), 'usage-' + provider + '-root.json');
@@ -208,10 +212,91 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
   });
 
   const historyStore=new UsageHistoryStore(join(app.getPath('userData'),'usage-history-v1.json'));
+  const chatGPTActivity = new ChatGPTActivity();
   let nextSnapshotCheck=0;
   let scan: Promise<UsageSnapshot> | undefined;
+  let suspended = false;
+  const accountSchedule = new AccountSchedule();
+  let account: CodexConnection | undefined;
+  let accountScan: Promise<void> | undefined;
+  const watching = new Map<string, FSWatcher>();
+  const accountEnabled = () => preferences.get().chatGPTActivityRewards && preferences.get().providers.includes('codex');
+
+  async function watchCodex(current: CodexConnection) {
+    if (process.platform !== 'win32') return;
+    const extra = await extraRoot('codex');
+    const roots = new Set(defaultRoots('codex').filter(root => !root.endsWith('archived_sessions')));
+    if (extra) for (const path of await expandScanRoots(extra)) roots.add(path);
+    if (current !== account) return;
+    for (const [path, watcher] of watching) {
+      if (!roots.has(path)) { watcher.close(); watching.delete(path); }
+    }
+    for (const path of roots) {
+      if (watching.has(path)) continue;
+      try {
+        const watcher = watch(path, { recursive: true, persistent: false }, (_event, name) => {
+          if (!suspended && name?.endsWith('.jsonl')) accountSchedule.active(Date.now());
+        });
+        watcher.on('error', () => { watcher.close(); watching.delete(path); });
+        watching.set(path, watcher);
+      } catch { /* Retry new sessions folders on the next poll. */ }
+    }
+  }
+
+  function stopAccount() {
+    account?.close();
+    account = undefined;
+    for (const watcher of watching.values()) watcher.close();
+    watching.clear();
+  }
+
+  function startAccount() {
+    if (!accountEnabled() || suspended || account) return;
+    accountSchedule.changed();
+    account = codexConnection(() => {
+      accountSchedule.changed();
+      checkAccount();
+    });
+  }
+
+  function checkAccount() {
+    if (suspended || scan || accountScan || trade.blocksUpdate() || applyingImport) return;
+    const now = Date.now();
+    if (account ? !accountSchedule.due(now) : !chatGPTActivity.due(now)) return;
+    accountScan = (async () => {
+      const observations = new Map<Provider, readonly Entry[]>();
+      if (account) {
+        await collectUsage('codex', await extraRoot('codex'), new Date(now), undefined, false,
+          entries => observations.set('codex', entries));
+      }
+      if (!suspended) await settleRewards(observations, now);
+    })().catch(() => console.error('ChatGPT rewards could not be updated')).finally(() => { accountScan = undefined; });
+  }
+
+  async function settleRewards(observations: Map<Provider, readonly Entry[]>, now: number) {
+    const current = account;
+    const polling = current && accountSchedule.due(now) && !suspended && !trade.blocksUpdate();
+    if (polling) {
+      accountSchedule.started(now);
+      void watchCodex(current).catch(() => {});
+    }
+    const reading = polling ? await current.read().catch(() => undefined) : undefined;
+    const completed = !current || polling ? chatGPTActivity.completed(now) : new Map<number, number>();
+    const growth = await companion.update(observations, now, preferences.get().beginnerMode ? beginnerUsageMultiplier : 1,
+      completed, !accountEnabled() ? null : current === account ? reading : undefined).catch(() => {
+        console.error('Companion state could not be saved');
+        return null;
+      });
+    if (growth && !trade.blocksUpdate()) chatGPTActivity.acknowledge(completed);
+    else if (polling) accountSchedule.changed();
+    notifyCompanion(growth);
+    return growth;
+  }
+
+  startAccount();
   function refresh(): Promise<UsageSnapshot> {
     scan ??= (async () => {
+      await accountScan;
       const now = new Date();
       const observations = new Map<Provider, readonly Entry[]>();
       const tracked = preferences.get().providers;
@@ -227,11 +312,8 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
           process.env.CURSOR_USAGE_API === '1', entries => { observations.set(provider, entries); });
         return [provider, usage] as const;
       }));
-      const growth = await companion.update(observations, +now, preferences.get().beginnerMode ? beginnerUsageMultiplier : 1).catch((error: unknown) => {
-        console.error('Companion state could not be saved:', error);
-        return null;
-      });
-      notifyCompanion(growth);
+      if (observations.get('codex')?.some(entry => entry.time >= +now - 60_000)) accountSchedule.active(+now);
+      const growth = await settleRewards(observations, +now);
       if (growth&&(growth.raised>0||growth.active||growth.captures.length)) {
         if (+now>=nextSnapshotCheck) {
           try {
@@ -276,7 +358,7 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
   function refreshLimits() {
     if (!limits) {
       const windows: CandyWindow[] = [];
-      limits = fetchLimits(windows, preferences.get().claudeRoots, preferences.get().providers,sources=>{claudeSources=sources;},sessionKeys).then(async result => {
+      limits = fetchLimits(windows, preferences.get().claudeRoots, preferences.get().providers,sources=>{claudeSources=sources;},sessionKeys,account).then(async result => {
         try {
           const tracked = preferences.get().providers;
           const reward = await companion.grantCandies(windows.filter(window =>
@@ -314,7 +396,8 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
     return limits;
   }
 
-  let suspended=false;
+
+  let applyingImport: Promise<unknown> | undefined;
   const backgroundRefresh = () => {
     if(suspended)return;
     void refreshStatuses().catch(error => console.error('Provider status check failed:', error));
@@ -331,12 +414,51 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
   }
   scheduleRefresh();
   preferences.subscribe(scheduleRefresh);
-  observeSystemState((kind,enabled)=>{if(kind==='saver'){for(const owner of [mainWindow(),petWindow(),settingsWindow()])owner?.webContents.send('system:power-saver',enabled);return;}if(kind==='display'){suspended=!enabled;if(enabled)backgroundRefresh();}else if(enabled)backgroundRefresh();});
-  app.once('before-quit', () => clearInterval(timer));
+  const requestActivity = observeSystemState((kind, enabled) => {
+    if (kind === 'saver') {
+      for (const owner of [mainWindow(),petWindow(),settingsWindow()]) owner?.webContents.send('system:power-saver',enabled);
+      return;
+    }
+    if (kind === 'display') {
+      suspended = !enabled;
+      if (suspended) stopAccount();
+      else startAccount();
+      chatGPTActivity.sample(Date.now(), false, 0);
+    }
+    if (enabled) backgroundRefresh();
+  }, (foreground, idleSeconds) => {
+    if (suspended || !preferences.get().chatGPTActivityRewards) return;
+    if (foreground && idleSeconds < 60) accountSchedule.active(Date.now(), 'window');
+    chatGPTActivity.sample(Date.now(), foreground, idleSeconds);
+  });
+  let activityTimer: ReturnType<typeof setInterval> | undefined;
+  function trackChatGPT(enabled: boolean) {
+    if (!accountEnabled() && account) {
+      stopAccount();
+      void companion.update(new Map(), Date.now(), 1, new Map(), null).catch(() => console.error('Account reset failed'));
+    } else if (accountEnabled() && !account && !suspended) {
+      startAccount();
+      checkAccount();
+    }
+    if (!enabled) {
+      clearInterval(activityTimer);
+      activityTimer = undefined;
+      chatGPTActivity.reset();
+    } else if (!activityTimer) {
+      activityTimer = setInterval(() => {
+        if (suspended) return;
+        requestActivity?.();
+        checkAccount();
+      }, activityInterval);
+      activityTimer.unref();
+    }
+  }
+  trackChatGPT(preferences.get().chatGPTActivityRewards);
+  preferences.subscribe(settings => trackChatGPT(settings.chatGPTActivityRewards));
+  app.once('before-quit', () => { suspended = true; stopAccount(); clearInterval(timer); clearInterval(activityTimer); });
 
   let pickingImport = false;
   const importWindows = new WeakSet<BrowserWindow>();
-  let applyingImport: Promise<unknown> | undefined;
   let pendingImport: { owner: BrowserWindow; preview: SaveImportPreview; progress: ImportedProgress } | undefined;
   ipcMain.handle('companion:import-preview', async event => {
     const owner = authorized(event);
@@ -404,10 +526,13 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
     }
     pendingImport = undefined;
     await scan?.catch(() => {});
+    await accountScan;
     const write = companion.replaceImport(selected.progress, Date.now(), selected.preview.current);
     applyingImport = write;
     try {
       const result = await write;
+      chatGPTActivity.reset();
+      accountSchedule.changed();
       notifyCompanion(result.companion,false);
       return result;
     } finally {
@@ -421,7 +546,7 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
   });
 
   const configuring = new Set<Provider>();
-  ipcMain.handle('usage:scan-roots',async(event,provider:unknown,raw:unknown,save:unknown)=>{authorized(event);if(typeof provider!=='string'||!Object.hasOwn(providerLabels,provider)||typeof raw!=='string'||raw.length>32768||typeof save!=='boolean')throw new Error('Invalid scan roots');const result=await matchingScanFiles(provider as Provider,raw);if(save){await scan?.catch(()=>{});await writeSaveAtomically(settingsPath(provider as Provider),JSON.stringify(raw));}return result;});
+  ipcMain.handle('usage:scan-roots',async(event,provider:unknown,raw:unknown,save:unknown)=>{authorized(event);if(typeof provider!=='string'||!Object.hasOwn(providerLabels,provider)||typeof raw!=='string'||raw.length>32768||typeof save!=='boolean')throw new Error('Invalid scan roots');const result=await matchingScanFiles(provider as Provider,raw);if(save){await scan?.catch(()=>{});await accountScan;await writeSaveAtomically(settingsPath(provider as Provider),JSON.stringify(raw));}return result;});
   ipcMain.handle('usage:configure', async (event, provider: unknown, reset: unknown) => {
     const window = authorized(event);
     if (typeof provider !== 'string' || !Object.hasOwn(providerLabels, provider) || typeof reset !== 'boolean') {
@@ -432,6 +557,7 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
     configuring.add(id);
     try {
       await scan?.catch(() => {});
+      await accountScan;
       const path = settingsPath(id);
       if (reset) {
         await rm(path, { force: true });
@@ -460,11 +586,12 @@ export function registerUsageIPC(mainWindow: () => BrowserWindow | undefined, pe
     }
     if(battle?.blocksUpdate())throw new Error('LAN 대전을 종료한 뒤 업데이트해 주세요.');
     await scan?.catch(() => {});
+    await accountScan;
     await applyingImport?.catch(() => {});
     await battle?.finishWrites();
     await historyStore.finishWrites();
     await companionEvents.finishWrites();
     await companion.finishWrites();
   };
-  return Object.assign(finish,{updateBlocked:()=>{const current=activity();return current.trade||current.battle;},forHandoff:async()=>{suspended=true;clearInterval(timer);try{await trade.prepareHandoff();await scan?.catch(()=>{});await limits?.catch(()=>{});await applyingImport?.catch(()=>{});await historyStore.finishWrites();await companionEvents.finishWrites();await companion.finishWrites();await battle?.prepareHandoff();}catch(error){suspended=false;scheduleRefresh();throw error;}}});
+  return Object.assign(finish,{updateBlocked:()=>{const current=activity();return current.trade||current.battle;},forHandoff:async()=>{suspended=true;clearInterval(timer);try{await trade.prepareHandoff();await scan?.catch(()=>{});await accountScan;await limits?.catch(()=>{});await applyingImport?.catch(()=>{});await historyStore.finishWrites();await companionEvents.finishWrites();await companion.finishWrites();await battle?.prepareHandoff();}catch(error){suspended=false;scheduleRefresh();throw error;}}});
 }

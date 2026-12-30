@@ -6,7 +6,7 @@ import { access, readFile } from 'node:fs/promises';
 import { constants } from 'node:fs';
 import { homedir } from 'node:os';
 import { basename, delimiter, join } from 'node:path';
-import { createInterface } from 'node:readline';
+import { CodexConnection } from '../../utils/codex-account.js';
 import type { LimitResult, LimitWindow, Provider } from '../../shared/usage.js';
 import { object, parseRow, timestamp, type Row } from './jsonl.js';
 import { localRoots } from './local-providers.js';
@@ -235,39 +235,18 @@ async function codexBinary(): Promise<string | undefined> {
   }
 }
 
-async function codexLimits(): Promise<unknown> {
-  const binary = await codexBinary();
-  if (!binary) return;
-  return new Promise((resolve, reject) => {
-    const child = spawn(binary, ['app-server', '--stdio'], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
-    const lines = createInterface({ input: child.stdout });
-    let finished = false;
-    const timer = setTimeout(() => end(new Error('Codex quota timed out')), 20000);
-    function end(error?: Error, result?: unknown) {
-      if (finished) return;
-      finished = true;
-      clearTimeout(timer);
-      lines.close();
-      child.kill();
-      if (error) reject(error);
-      else resolve(result);
-    }
-    function send(value: Row) { child.stdin.write(JSON.stringify(value) + '\n'); }
-    child.once('error', error => end(error));
-    child.stdin.on('error', error => end(error));
-    child.once('close', () => end(new Error('Codex closed before returning quotas')));
-    lines.on('line', line => {
-      const row = parseRow(line);
-      if (row?.id !== 0 && row?.id !== 1) return;
-      if (row.error) { end(new Error('Codex quota request failed')); return; }
-      if (row.id === 0) {
-        send({ method: 'initialized', params: {} });
-        send({ id: 1, method: 'account/rateLimits/read', params: {} });
-      } else end(undefined, row.result);
-    });
-    send({ id: 0, method: 'initialize', params: { clientInfo: { name: 'poketokenbar_windows',
-      title: 'PokeTokenBar Windows', version: '1.0.0' }, capabilities: { experimentalApi: true } } });
-  });
+export function codexConnection(changed: () => void): CodexConnection {
+  return new CodexConnection(async () => {
+    const binary = await codexBinary();
+    if (binary) return spawn(binary, ['app-server', '--stdio'], { windowsHide: true, stdio: ['pipe', 'pipe', 'ignore'] });
+  }, changed);
+}
+
+async function codexLimits(connection?: CodexConnection): Promise<unknown> {
+  if (connection) return connection.limits();
+  const temporary = codexConnection(() => {});
+  try { return await temporary.limits(); }
+  finally { temporary.close(); }
 }
 
 const endpoints = {
@@ -337,7 +316,7 @@ async function request(provider: Exclude<LimitedProvider, 'codex'>, claudeRoot?:
   return response.json();
 }
 
-export async function fetchLimits(candy?: CandyWindow[], claudeRoots: string[] = [], enabled: readonly Provider[] = supported,onAccounts?:(sources:ClaudeAccountSource[])=>void,sessionKeys?:SessionKeys): Promise<LimitResult[]> {
+export async function fetchLimits(candy?: CandyWindow[], claudeRoots: string[] = [], enabled: readonly Provider[] = supported,onAccounts?:(sources:ClaudeAccountSource[])=>void,sessionKeys?:SessionKeys, connection?: CodexConnection): Promise<LimitResult[]> {
   const sources=enabled.includes('claude')?await claudeAccountSources(claudeRoots):[];onAccounts?.(sources);
   const defaults = supported.filter(provider => enabled.includes(provider)).map(provider => ({ provider, root: undefined as string | undefined,accountID:provider==='claude'?'claude-default':undefined }));
   const requests = [...defaults, ...sources.filter(row=>!row.isDefault).map(row=>({provider:'claude' as const,root:row.roots[0],accountID:row.id}))];
@@ -347,7 +326,7 @@ export async function fetchLimits(candy?: CandyWindow[], claudeRoots: string[] =
       const rewards: CandyWindow[] = [];
       let raw:unknown,sessionError:unknown;
       if(provider==='claude'&&sessionKeys&&accountID)try{raw=await sessionKeys.usage(accountID);}catch(error){sessionError=error;}
-      if(raw===undefined)try{raw=await(provider==='codex'?codexLimits():request(provider,root));}catch(error){throw sessionError??error;}
+      if(raw===undefined)try{raw=await(provider==='codex'?codexLimits(connection):request(provider,root));}catch(error){throw sessionError??error;}
       if(raw===undefined&&sessionError)throw sessionError;
       const windows = parseLimits(provider, raw, Date.now(), rewards);
       const login=source?object((await config(join(source.roots[0],'.credentials.json')))?.claudeAiOauth):undefined;

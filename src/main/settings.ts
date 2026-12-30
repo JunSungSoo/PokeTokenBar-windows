@@ -14,6 +14,7 @@ export class SettingsStore {
   private readonly chatDefaultsPath: string;
   private value: AppSettings = {
     language: 'system', animationQuality: 'powerSaver', statusChecks: true, petAgentActivity: true, beginnerMode: false,
+    chatGPTActivityRewards: false,
     activityVisualization:'bars',theme: 'light', animated: true, back: false, refreshSeconds: 300, trend: '14', limitMode: 'used',
     providers: [...providers], petEnabled: false, petSize: 96, companionNotifications: true,
     limitNotifications: true, warnThreshold: 80, criticalThreshold: 95, updateNotifications: true,
@@ -68,6 +69,7 @@ export class SettingsStore {
         statusChecks: typeof value === 'boolean',
         petAgentActivity: typeof value === 'boolean',
         beginnerMode: typeof value === 'boolean',
+        chatGPTActivityRewards: typeof value === 'boolean',
         theme: ['system', 'light', 'dark'].includes(String(value)),
         animated: typeof value === 'boolean',
         back: typeof value === 'boolean',

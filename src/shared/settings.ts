@@ -10,6 +10,7 @@ export interface AppSettings {
   statusChecks: boolean;
   petAgentActivity: boolean;
   beginnerMode: boolean;
+  chatGPTActivityRewards: boolean;
   theme: 'system' | 'light' | 'dark';
   animated: boolean;
   back: boolean;

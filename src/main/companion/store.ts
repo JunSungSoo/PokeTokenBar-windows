@@ -5,6 +5,8 @@ import {generateProfile,enrichIdentity,currentAbility,profileMetadata,abilityOpt
 import { mergeCandyLedgers, observeCandyWindows, type CandyLedger, type CandyWindow } from './candy-grants.js';
 import { object, type Row } from '../usage/jsonl.js';
 import { createHash, randomInt, randomUUID } from 'node:crypto';
+import { settleChatGPT, validAccountRewards, type AccountRewards, type AccountReading } from '../../utils/chatgpt-account.js';
+import { activityMinute, minuteStart, reconcileChatGPT } from '../../utils/chatgpt-activity.js';
 import { mkdir, open, readFile, readdir, rename, rm, stat } from 'node:fs/promises';
 import { basename, dirname, join } from 'node:path';
 import { rarities, type Rarity, type CompanionProfile, type CompanionView, type SaveImportResult, type Species } from '../../shared/companion.js';
@@ -44,6 +46,7 @@ export interface Individual {
 interface Save extends CandyLedger {
   version: 1;
   baseline: number | null;
+  chatGPT?: AccountRewards;
   ledger: Record<string, number>;
   raised: number;
   progress: number;
@@ -249,7 +252,7 @@ function validIndividual(value: unknown): value is Individual {
 function validate(value: unknown): Save {
   if (!value || typeof value !== 'object') throw new Error('Invalid companion save');
   const state = value as Partial<Save>;
-  if (state.version !== 1 || !(state.baseline === null || validNumber(state.baseline)) ||
+  if (state.version !== 1 || (state.chatGPT !== undefined && !validAccountRewards(state.chatGPT)) || !(state.baseline === null || validNumber(state.baseline)) ||
       !validNumber(state.raised) || !validNumber(state.progress) ||
       ([state.growthDifficulty, state.shopDifficulty].some(value => value !== undefined &&
         (typeof value !== 'number' || !Number.isFinite(value) || value < .1 || value > 2))) ||
@@ -885,13 +888,16 @@ export class CompanionStore {
     });
   }
 
-  update(observations: Observations, now: number, usageMultiplier = 1): Promise<CompanionView> {
+  update(observations: Observations, now: number, usageMultiplier = 1,
+    activity: ReadonlyMap<number, number> = new Map(), account?: AccountReading | null): Promise<CompanionView> {
     const result = this.queue.then(async () => {
       const state = await load(this.path);
       if (this.tradeReservation) return view(state);
       const first = state.baseline === null;
       if (first) state.baseline = now;
       let changed = first;
+      const local = new Map<number, number>();
+      const eligible = new Map<number, number>();
       let delta = 0;
       for (const [provider, entries] of observations) {
         for (const entry of entries) {
@@ -905,9 +911,24 @@ export class CompanionStore {
           if (previous === undefined && !first && entry.time < state.baseline!) continue;
           state.ledger[key] = total;
           changed = true;
-          if (!first) delta = Math.min(Number.MAX_SAFE_INTEGER, delta + (total - (previous ?? 0)) * usageMultiplier);
+          if (first) continue;
+          const reward = total - (previous ?? 0);
+          if (provider === 'codex' || provider === 'chatgpt-chat') {
+            const minute = minuteStart(entry.time);
+            const points = reconcileChatGPT(state.ledger, minute, reward, provider);
+            local.set(minute, Math.min(Number.MAX_SAFE_INTEGER, (local.get(minute) ?? 0) + points));
+          } else delta = Math.min(Number.MAX_SAFE_INTEGER, delta + reward * usageMultiplier);
         }
       }
+      for (const [minute, points] of activity) {
+        if (first || !validNumber(points) || !points || !validNumber(minute) || minute !== minuteStart(minute) ||
+          minute < minuteStart(state.baseline!) || minute >= minuteStart(now)) continue;
+        eligible.set(minute, Math.min(points, activityMinute));
+      }
+      const before = JSON.stringify(state.chatGPT);
+      const earned = settleChatGPT(state, now, account, local, eligible, usageMultiplier);
+      delta = Math.min(Number.MAX_SAFE_INTEGER, delta + earned);
+      changed ||= earned > 0 || eligible.size > 0 || before !== JSON.stringify(state.chatGPT);
       const readyToReveal = state.active && disguised(state.active) && state.progress >= threshold(state.active, state.growthDifficulty ?? 1);
       const notices:CompanionNotice[]=[];
       const reveal = delta || readyToReveal ? advance(state, delta, now, this.rollDitto,true,notices) : undefined;

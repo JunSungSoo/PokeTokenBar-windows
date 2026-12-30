@@ -122,3 +122,118 @@ test('historical ability options are identical to feature/battle and form names 
  for(const variants of Object.values(forms))for(const translations of Object.values(variants))for(const language of ['ko','en','ja','es','fr','pt','de','ru'])assert.ok(translations[language]);
  assert.equal(Object.values(forms).reduce((sum,row)=>sum+Object.keys(row).length,0),56);
 });
+
+test('ChatGPT 계정은 식별값을 해시하고 날짜별 사용량과 5시간 한도만 채택한다', async () => {
+  const { accountReading } = await import('../dist/utils/codex-account.js');
+  const identity = {account: {type:'chatgpt',planType:'plus',email:'fixture@example.invalid', workspaceName:'workspace'}};
+  const weekly = {windowDurationMins:10080,usedPercent:20,resetsAt:now/1000+604800};
+  const short = {windowDurationMins:300,usedPercent:30,resetsAt:now/1000+18000};
+  const usage = {dailyUsageBuckets:[{startDate:'2026-12-30',tokens:900},{startDate:'2026-12-31',tokens:-4}]};
+  const reading = accountReading(identity,usage,{rateLimits:{primary:weekly,secondary:short}},now);
+  assert.match(reading.owner,/^[a-f0-9]{64}$/);
+  assert.deepEqual(reading.days,{'2026-12-30':900,'2027-01-15':0});
+  assert.deepEqual(reading.quota,{duration:300,used:30,reset:now+18000000});
+  assert.ok(!JSON.stringify(reading).includes('fixture'));
+  assert.equal(accountReading(identity,null,{rateLimits:{primary:weekly}},now),undefined);
+  assert.equal(accountReading(null,usage,{rateLimits:{primary:weekly}},now),undefined);
+  assert.equal(accountReading(identity,null,{rateLimits:{primary:{...weekly,resetsAt:0}}},now),undefined);
+  assert.notEqual(accountReading({account:{...identity.account,workspaceName:'other'}},usage,null,now).owner,reading.owner);
+});
+
+test('ChatGPT 계정 조회는 사용 중 1분, 대기 중 5분, 변경·복귀 즉시 갱신한다', async () => {
+  const { AccountSchedule } = await import('../dist/utils/codex-account.js');
+  const schedule = new AccountSchedule();
+  assert.ok(schedule.due(now));
+  schedule.started(now);
+  assert.equal(schedule.due(now+299999),false);
+  assert.equal(schedule.due(now+300000),true);
+  schedule.active(now+1000);
+  assert.equal(schedule.due(now+59999),false);
+  assert.equal(schedule.due(now+60000),true);
+  schedule.started(now+60000);
+  schedule.changed();
+  assert.ok(schedule.due(now+60001));
+  schedule.started(now+60001);
+  assert.equal(schedule.due(now+200000),false);
+});
+
+test('ChatGPT 연결은 한번만 초기화하고 한도 변경을 전달하며 지원하지 않는 사용량 조회를 허용한다', async () => {
+  const { CodexConnection } = await import('../dist/utils/codex-account.js');
+  const { PassThrough } = await import('node:stream');
+  const { EventEmitter, once } = await import('node:events');
+  const processMock = Object.assign(new EventEmitter(), {stdin:new PassThrough(),stdout:new PassThrough(),kill(){this.emit('close');}});
+  const calls = [];
+  const send = row => processMock.stdout.write(JSON.stringify(row)+'\n');
+  processMock.stdin.on('data',chunk=>{
+    const request = JSON.parse(String(chunk));
+    calls.push(request.method);
+    if (request.method==='initialized') return;
+    if (request.method==='account/read' && calls.filter(method=>method==='account/read').length===1) {
+      send({method:'account/updated',params:{}});
+    }
+    if (request.method==='account/usage/read') return send({id:request.id,error:{code:-32601}});
+    const result = request.method==='account/read' ? {account:{type:'chatgpt',planType:'plus',email:'test@example.invalid'}} :
+      {rateLimits:{primary:{usedPercent:10,resetsAt:Math.floor(Date.now()/1000)+3600,windowDurationMins:300}}};
+    send({id:request.id,result});
+  });
+  const changed = new EventEmitter();
+  const connection = new CodexConnection(async()=>processMock,()=>changed.emit('update'));
+  try {
+    const [reading, limits] = await Promise.all([connection.read(),connection.limits()]);
+    assert.equal(reading.quota.used,10);
+    assert.equal(limits.rateLimits.primary.usedPercent,10);
+    assert.equal(calls.filter(method=>method==='initialize').length,1);
+    const update = once(changed,'update');
+    send({method:'account/rateLimits/updated',params:{rateLimits:{primary:{usedPercent:11}}}});
+    await update;
+  } finally { connection.close(); }
+});
+
+test('ChatGPT 정상 일별 집계에서 오늘 행이 없으면 0으로 시작하고 미지원 응답은 구별한다', async () => {
+  const { accountReading } = await import('../dist/utils/codex-account.js');
+  const profile = {account:{type:'chatgpt',email:'fixture@example.invalid'}};
+  const today = Date.parse('2026-12-30T03:00:00Z');
+  const yesterday = {startDate:'2026-12-29',tokens:700};
+  assert.equal(accountReading(profile,{dailyUsageBuckets:[yesterday]},null,today).days['2026-12-30'],0);
+  assert.equal(accountReading(profile,{dailyUsageBuckets:[]},null,today).days['2026-12-30'],0);
+  assert.equal(accountReading(profile,{dailyUsageBuckets:null},null,today),undefined);
+});
+
+test('ChatGPT가 백그라운드로 이동하면 Codex 작업이 없는 동안 5분 간격을 적용한다', async () => {
+  const { AccountSchedule } = await import('../dist/utils/codex-account.js');
+  const schedule = new AccountSchedule();
+  schedule.started(now);
+  schedule.active(now, 'window');
+  assert.equal(schedule.due(now+60_000),false);
+  schedule.active(now+55_000, 'window');
+  assert.equal(schedule.due(now+60_000),true);
+  schedule.active(now+60_000);
+  schedule.active(now+65_000, 'window');
+  schedule.started(now+60_000);
+  assert.equal(schedule.due(now+120_000),true);
+});
+
+test('Plus와 Business Standard는 300분, Pro 3종은 10080분 한도만 고른다', async () => {
+  const { accountReading } = await import('../dist/utils/codex-account.js');
+  const short = {windowDurationMins:300,usedPercent:9,resetsAt:now/1000+18000};
+  const weekly = {windowDurationMins:10080,usedPercent:32,resetsAt:now/1000+604800};
+  const read = (planType,primary,secondary,reported=planType) => accountReading(
+    {account:{type:'chatgpt',planType,email:'test@example.invalid'}}, null,
+    {rateLimits:{planType:reported,primary,secondary}},now);
+  for (const plan of ['prolite','pro','promax']) {
+    for (const [primary,secondary] of [[short,weekly],[weekly,short],[weekly,null]]) {
+      const reading = read(plan,primary,secondary);
+      assert.equal(reading.quota.duration,10080);
+      assert.equal(reading.quota.used,32);
+      assert.equal(reading.plan,plan);
+    }
+    assert.equal(read(plan,short,null),undefined);
+  }
+  for (const plan of ['plus','business','team']) {
+    assert.equal(read(plan,weekly,short).quota.duration,300);
+    assert.equal(read(plan,weekly,null),undefined);
+  }
+  assert.equal(read('plus',short,weekly,'pro'),undefined);
+  assert.equal(read('free',short,weekly),undefined);
+  assert.equal(read('self_serve_business_prolite',weekly,null),undefined);
+});

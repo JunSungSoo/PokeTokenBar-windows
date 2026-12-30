@@ -115,3 +115,29 @@ test('same inputs match compiled original Mac agent, status and GIF code', { ski
     assert.equal(row.index, actual.frames[i][j].index); assert.ok(Math.abs(row.duration - actual.frames[i][j].duration) < 1e-8);
   }));
 });
+
+test('Windows 전경 감지는 공식 ChatGPT 패키지만 인식한다', async context => {
+  const bridge = await readFile('dist/main/power-monitor.ps1', 'utf8');
+  const source = bridge.match(/public static class ChatGPTWindow[\s\S]*?\n}/)?.[0];
+  assert.ok(source);
+  if (process.platform !== 'win32' && !process.env.PTB_TEST_PWSH) {
+    context.skip('Windows PowerShell 필요');
+    return;
+  }
+  const check = `
+    $ErrorActionPreference = 'Stop'
+    Add-Type -TypeDefinition @"
+using System;
+using System.Runtime.InteropServices;
+${source}
+"@
+    [ChatGPTWindow]::Matches("OpenAI.Codex_2p2nqsd0c76g0")
+    [ChatGPTWindow]::Matches("OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0")
+    [ChatGPTWindow]::Matches("OpenAI.Codex_unknown")
+    [ChatGPTWindow]::Matches("Microsoft.WindowsTerminal_8wekyb3d8bbwe")
+    if ($env:OS -eq 'Windows_NT') { [void][ChatGPTWindow]::IsForeground() }
+  `;
+  const result = execFileSync(process.env.PTB_TEST_PWSH || 'powershell.exe',
+    ['-NoProfile', '-NonInteractive', '-Command', check], { encoding: 'utf8' });
+  assert.deepEqual(result.trim().split(/\s+/), ['True', 'True', 'False', 'False']);
+});

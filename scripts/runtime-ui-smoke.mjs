@@ -135,6 +135,15 @@ try {
   pet = await open('pet.html', 'pet-preload.cjs');
   await until("document.querySelector('#today-total').textContent === '0'");
   await until("document.querySelector('#provider-status-banner').textContent.includes('Claude Code')");
+  const activityToggle = "document.querySelector('[data-setting=chatGPTActivityRewards]')";
+  assert.equal(preferences.get().chatGPTActivityRewards, false);
+  await check(activityToggle + '.click()', settings);
+  await until('window.appPreferences.chatGPTActivityRewards === true', settings);
+  const restoredActivity = new SettingsStore(join(directory, 'settings-v1.json'));
+  await restoredActivity.load();
+  assert.equal(restoredActivity.get().chatGPTActivityRewards, true);
+  await check(activityToggle + '.click()', settings);
+  await until('window.appPreferences.chatGPTActivityRewards === false', settings);
   for (const [language, label] of [['ko','홈'],['en','Home'],['ja','ホーム'],['es','Inicio'],['fr','Accueil'],['pt','Início'],['de','Startseite'],['ru','Главная']]) {
     await preferences.change({ language });
     await until(`document.documentElement.lang === ${JSON.stringify(language)} && document.querySelector('.app-tabs button').textContent.trim() === ${JSON.stringify(label)}`);

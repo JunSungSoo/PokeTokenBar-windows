@@ -6,6 +6,41 @@ using System;
 using System.Runtime.InteropServices;
 using System.Net.NetworkInformation;
 using System.Windows.Forms;
+public static class ChatGPTWindow {
+ [DllImport("user32.dll")] static extern IntPtr GetForegroundWindow();
+ [DllImport("user32.dll")] static extern uint GetWindowThreadProcessId(IntPtr window, out uint processId);
+ [DllImport("kernel32.dll")] static extern IntPtr OpenProcess(uint access, bool inherit, uint processId);
+ [DllImport("kernel32.dll")] static extern bool CloseHandle(IntPtr handle);
+ [DllImport("kernel32.dll", CharSet=CharSet.Unicode, ExactSpelling=true)]
+ static extern int GetPackageFamilyName(IntPtr process, ref uint length, System.Text.StringBuilder family);
+
+ public static bool Matches(string family) {
+  return String.Equals(family, "OpenAI.Codex_2p2nqsd0c76g0", StringComparison.OrdinalIgnoreCase)
+      || String.Equals(family, "OpenAI.ChatGPT-Desktop_2p2nqsd0c76g0", StringComparison.OrdinalIgnoreCase);
+ }
+
+ public static bool IsForeground() {
+  uint processId;
+  if (GetWindowThreadProcessId(GetForegroundWindow(), out processId) == 0) return false;
+  IntPtr process = OpenProcess(0x1000, false, processId);
+  if (process == IntPtr.Zero) return false;
+  try {
+   uint length = 256;
+   var family = new System.Text.StringBuilder((int)length);
+   return GetPackageFamilyName(process, ref length, family) == 0 && Matches(family.ToString());
+  } finally { CloseHandle(process); }
+ }
+
+ public static void Listen() {
+  var listener = new System.Threading.Thread(delegate() {
+   try {
+    while (Console.ReadLine() == "chatgpt") Console.WriteLine(IsForeground() ? "chatgpt:on" : "chatgpt:off");
+   } catch (System.IO.IOException) {}
+  });
+  listener.IsBackground = true;
+  listener.Start();
+ }
+}
 public class PokePowerWindow : NativeWindow {
  [DllImport("user32.dll",SetLastError=true)] static extern IntPtr RegisterPowerSettingNotification(IntPtr h,ref Guid g,int flags);
  [DllImport("kernel32.dll")] static extern bool GetSystemPowerStatus(out Status status);
@@ -16,6 +51,7 @@ public class PokePowerWindow : NativeWindow {
 }
 "@
 $pokePowerWindow=New-Object PokePowerWindow
+[ChatGPTWindow]::Listen()
 if($ParentProcessId -gt 0){
  $pokeParentProcess=[System.Diagnostics.Process]::GetProcessById($ParentProcessId)
  $pokeParentTimer=New-Object System.Windows.Forms.Timer

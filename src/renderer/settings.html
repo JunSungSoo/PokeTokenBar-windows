@@ -67,6 +67,13 @@
     <label>사용 한도<input type="checkbox" class="toggle" data-setting="trayLimits"></label>
   </div><p class="settings-hint">작업 표시줄 오른쪽 아이콘의 툴팁과 우클릭 메뉴에 표시합니다.</p></section>
   <section aria-labelledby="tracking-settings"><h2 id="tracking-settings">추적 제공자</h2><div class="surface settings-group" id="settings-providers"></div></section>
+  <section id="chatgpt-rewards" aria-labelledby="chatgpt-title">
+    <h2 id="chatgpt-title">ChatGPT Windows</h2>
+    <div class="surface settings-group">
+      <label>계정 및 앱 사용 보상<input type="checkbox" class="toggle" data-setting="chatGPTActivityRewards" aria-describedby="chatgpt-reward-hint"></label>
+    </div>
+    <p class="settings-hint" id="chatgpt-reward-hint">로그인된 Codex CLI와 Codex 추적이 필요해요. 토큰 기록을 우선하고, 없으면 Plus·Business Standard는 5시간, Pro는 주간 한도 감소분으로 지급해요. 둘 다 없으면 ChatGPT 사용 5초당 5,000점이 쌓여요. 다른 창을 쓰거나 1분간 입력이 없으면 시간 적립이 멈춰요. 대화와 입력 내용은 읽지 않아요.</p>
+  </section>
   <section aria-labelledby="pet-settings"><h2 id="pet-settings">플로팅 펫</h2><div class="surface settings-group">
     <label>플로팅 펫 표시<input type="checkbox" class="toggle" data-setting="petEnabled"></label>
     <label>펫 에이전트 반응<input type="checkbox" class="toggle" data-setting="petAgentActivity"></label>
